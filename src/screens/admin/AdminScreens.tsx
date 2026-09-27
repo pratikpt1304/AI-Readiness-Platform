@@ -1,7 +1,23 @@
 import React, { useState, useEffect } from "react";
 import { Card, Badge, Button, SectionHeader, Avatar, Progress, Toggle, Input } from "../../components/ui";
 import { adminStudents } from "../../data/mockData";
-import { db, collection, getDocs, doc, setDoc } from "../../firebase";
+import { db, collection, getDocs, doc, setDoc, onSnapshot, updateDoc } from "../../firebase";
+import { 
+  subscribeAssessments, 
+  saveAssessmentToFirestore, 
+  deleteAssessmentFromFirestore 
+} from "../../services/assessmentSyncService";
+import { 
+  subscribeQuestionBank, 
+  saveQuestionToFirestore, 
+  deleteQuestionFromFirestore, 
+  QuestionItem 
+} from "../../services/questionBankSyncService";
+import { 
+  subscribeProctoringAlerts, 
+  updateAlertStatus, 
+  ProctoringAlert 
+} from "../../services/proctoringSyncService";
 import { Search, Plus, Filter, Shield, Download, Eye, Lock, Unlock, AlertTriangle, CheckCircle2, XCircle, BarChart2, FileText, User, X, Trash2, Check, CheckCheck, HelpCircle, Phone, Mail, GraduationCap, Copy, UserPlus, Link2 } from "lucide-react";
 
 export function exportToCSV(filename: string, rows: (string | number)[][]) {
@@ -369,43 +385,52 @@ export function AdminStudents({ onNavigate }: { onNavigate:(p:string)=>void }) {
     showToast(`Student ${newStudent.name} enrolled successfully!`);
   };
 
-  useEffect(() => {
-    async function loadRealStudents() {
-      try {
-        setLoading(true);
-        const usersRef = collection(db, "users");
-        const snap = await getDocs(usersRef);
-        const list: any[] = [];
-        snap.forEach(d => {
-          const data = d.data();
-          const email = (data.email || "").toLowerCase().trim();
-          // Exclude master admin and any admin accounts
-          if (data.role !== "admin" && email !== "thoratpratik2323@gmail.com") {
-            list.push({
-              id: (data.uid || d.id).slice(0, 10).toUpperCase(),
-              uid: d.id,
-              name: data.fullName || data.name || (email ? email.split("@")[0] : "Student"),
-              avatar: data.avatar || (data.fullName ? data.fullName.slice(0, 2).toUpperCase() : "ST"),
-              program: data.program || "Computer Science",
-              readiness: Number(data.readinessScore) || 0,
-              assessments: Number(data.testsCompleted) || 0,
-              alerts: 0,
-              status: "active",
-              email: data.email || "—",
-              phone: data.phone || "—",
-              college: data.college || data.institute || "Sanjivani University",
-              batch: data.batch || data.year || "2024-2025",
-            });
-          }
-        });
-        setStudents(list);
-      } catch (err) {
-        console.error("Could not load real students from Firestore:", err);
-      } finally {
-        setLoading(false);
-      }
+  const toggleStudentStatus = async (student: any) => {
+    const newStatus = student.status === "locked" ? "active" : "locked";
+    try {
+      const docRef = doc(db, "users", student.uid);
+      await updateDoc(docRef, { status: newStatus });
+      showToast(`Student ${student.name} marked as ${newStatus}.`);
+    } catch (e: any) {
+      showToast(`Failed to update status: ${e?.message || e}`);
     }
-    loadRealStudents();
+  };
+
+  useEffect(() => {
+    setLoading(true);
+    const usersRef = collection(db, "users");
+    const unsubscribe = onSnapshot(usersRef, (snap) => {
+      const list: any[] = [];
+      snap.forEach(d => {
+        const data = d.data();
+        const email = (data.email || "").toLowerCase().trim();
+        // Exclude master admin and any admin accounts
+        if (data.role !== "admin" && !["thoratpratik2323@gmail.com", "parthsatpute246@gmail.com"].includes(email)) {
+          list.push({
+            id: (data.uid || d.id).slice(0, 10).toUpperCase(),
+            uid: d.id,
+            name: data.fullName || data.name || (email ? email.split("@")[0] : "Student"),
+            avatar: data.avatar || (data.fullName ? data.fullName.slice(0, 2).toUpperCase() : "ST"),
+            program: data.program || "Computer Science",
+            readiness: Number(data.readinessScore) || 0,
+            assessments: Number(data.testsCompleted) || 0,
+            alerts: 0,
+            status: data.status || "active",
+            email: data.email || "—",
+            phone: data.phone || "—",
+            college: data.college || data.institute || "Sanjivani University",
+            batch: data.batch || data.year || "2024-2025",
+          });
+        }
+      });
+      setStudents(list);
+      setLoading(false);
+    }, (err) => {
+      console.error("Real-time students listener error:", err);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const filtered = students.filter(s => {
@@ -663,6 +688,13 @@ export function AdminStudents({ onNavigate }: { onNavigate:(p:string)=>void }) {
                           >
                             <BarChart2 size={14}/>
                           </button>
+                          <button 
+                            className={`p-1.5 hover:bg-[#F2F4ED] rounded-[6px] cursor-pointer ${s.status === "locked" ? "text-amber-600 hover:text-amber-700" : "text-[#757870] hover:text-red-600"}`}
+                            title={s.status === "locked" ? "Unlock Account" : "Lock Account"}
+                            onClick={() => toggleStudentStatus(s)}
+                          >
+                            {s.status === "locked" ? <Unlock size={14}/> : <Lock size={14}/>}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -705,16 +737,15 @@ const INITIAL_ASSESSMENTS: AssessmentItem[] = [
 
 export function AdminAssessments({ onNavigate }: { onNavigate: (p: string) => void }) {
   const [creating, setCreating] = useState(false);
-  const [editingItem, setEditingItem] = useState<AssessmentItem | null>(null);
-  const [items, setItems] = useState<AssessmentItem[]>(() => {
-    try {
-      const stored = localStorage.getItem("doap_admin_assessments");
-      return stored ? JSON.parse(stored) : INITIAL_ASSESSMENTS;
-    } catch {
-      return INITIAL_ASSESSMENTS;
-    }
-  });
+  const [items, setItems] = useState<any[]>([]);
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const unsubscribe = subscribeAssessments((list) => {
+      setItems(list);
+    });
+    return () => unsubscribe();
+  }, []);
 
   // Form states
   const [formName, setFormName] = useState("");
@@ -740,7 +771,7 @@ export function AdminAssessments({ onNavigate }: { onNavigate: (p: string) => vo
     setCreating(true);
   }
 
-  function openEdit(item: AssessmentItem) {
+  function openEdit(item: any) {
     setEditingItem(item);
     setFormName(item.name);
     setFormDuration(item.duration);
@@ -750,7 +781,7 @@ export function AdminAssessments({ onNavigate }: { onNavigate: (p: string) => vo
     setCreating(true);
   }
 
-  function handleSave(status: "published" | "draft" = "published") {
+  async function handleSave(status: "published" | "draft" = "published") {
     if (!formName.trim()) {
       alert("Please provide an assessment name.");
       return;
@@ -758,55 +789,62 @@ export function AdminAssessments({ onNavigate }: { onNavigate: (p: string) => vo
 
     const isProctored = permissions.camera || permissions.microphone || permissions.fullscreen || permissions.tabs;
 
-    let updated: AssessmentItem[];
-    if (editingItem) {
-      updated = items.map(x => x.id === editingItem.id ? {
-        ...x,
-        name: formName.trim(),
-        duration: Number(formDuration),
-        questions: Number(formQuestions),
-        type: formType,
-        proctored: isProctored,
-        status,
-        permissions: { ...permissions }
-      } : x);
-      setNotice(`Updated "${formName}" with exam permissions.`);
-    } else {
-      const newItem: AssessmentItem = {
-        id: `a-${Date.now()}`,
-        name: formName.trim(),
-        duration: Number(formDuration),
-        questions: Number(formQuestions),
-        type: formType,
-        proctored: isProctored,
-        status,
-        permissions: { ...permissions }
-      };
-      updated = [newItem, ...items];
-      setNotice(`Created new assessment "${formName}" with configured permissions.`);
-    }
+    const itemToSave = editingItem ? {
+      ...editingItem,
+      name: formName.trim(),
+      duration: Number(formDuration),
+      questions: Number(formQuestions),
+      type: formType,
+      proctored: isProctored,
+      status,
+      permissions: { ...permissions }
+    } : {
+      id: `as-${Date.now()}`,
+      name: formName.trim(),
+      duration: Number(formDuration),
+      questions: Number(formQuestions),
+      type: formType,
+      attempts: 0,
+      avgScore: 0,
+      proctored: isProctored,
+      status,
+      permissions: { ...permissions },
+      questionsList: []
+    };
 
-    setItems(updated);
     try {
-      localStorage.setItem("doap_admin_assessments", JSON.stringify(updated));
-    } catch {}
+      await saveAssessmentToFirestore(itemToSave);
+      setNotice(editingItem ? `Updated "${formName}" in database.` : `Created and synced "${formName}" to student portal.`);
+      setTimeout(() => setNotice(""), 4000);
+    } catch (e: any) {
+      console.warn("Could not save to firestore, updated locally:", e);
+    }
     setCreating(false);
   }
 
-  function handleDelete(id: string) {
-    const updated = items.filter(x => x.id !== id);
-    setItems(updated);
-    try {
-      localStorage.setItem("doap_admin_assessments", JSON.stringify(updated));
-    } catch {}
+  async function handleDelete(id: string) {
+    if (window.confirm("Are you sure you want to delete this assessment?")) {
+      try {
+        await deleteAssessmentFromFirestore(id);
+        setNotice("Assessment deleted from database.");
+        setTimeout(() => setNotice(""), 3000);
+      } catch (e) {
+        console.warn("Failed deleting assessment:", e);
+      }
+    }
   }
 
-  function handleTogglePublish(id: string) {
-    const updated = items.map(x => x.id === id ? { ...x, status: (x.status === "published" ? "draft" : "published") as "published" | "draft" } : x);
-    setItems(updated);
+  async function handleTogglePublish(itemOrId: any) {
+    const target = typeof itemOrId === "string" ? items.find(x => x.id === itemOrId) : itemOrId;
+    if (!target) return;
+    const newStatus = target.status === "published" ? "draft" : "published";
     try {
-      localStorage.setItem("doap_admin_assessments", JSON.stringify(updated));
-    } catch {}
+      await saveAssessmentToFirestore({ ...target, status: newStatus });
+      setNotice(`Assessment "${target.name}" marked as ${newStatus}.`);
+      setTimeout(() => setNotice(""), 3000);
+    } catch (e) {
+      console.warn("Toggle publish failed:", e);
+    }
   }
 
   if (creating) return (
@@ -1316,20 +1354,7 @@ export function AddQuestionModal({
 
 // ── Admin Question Bank Main Screen ───────────────────────────────────────────
 export function AdminQuestions() {
-  const [questions, setQuestions] = useState<QuestionItem[]>(() => {
-    try {
-      // Clear legacy sample questions if present
-      localStorage.removeItem("doap_question_bank");
-      const stored = localStorage.getItem("doap_question_bank_v2");
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {
-      console.warn("Could not parse question bank cache", e);
-    }
-    return [];
-  });
+  const [questions, setQuestions] = useState<QuestionItem[]>([]);
 
   const [filter, setFilter] = useState("All");
   const [difficultyFilter, setDifficultyFilter] = useState("All");
@@ -1338,30 +1363,56 @@ export function AdminQuestions() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Sync with localStorage
   useEffect(() => {
-    try {
-      localStorage.setItem("doap_question_bank_v2", JSON.stringify(questions));
-      localStorage.removeItem("doap_question_bank");
-    } catch (e) {
-      console.warn("Failed saving question bank to localStorage", e);
-    }
-  }, [questions]);
+    const unsubscribe = subscribeQuestionBank((list) => {
+      const normalized: QuestionItem[] = list.map(q => ({
+        id: q.id,
+        text: (q as any).text || (q as any).question || "",
+        subject: q.subject || "DSA",
+        type: ((q as any).type as any) || "MCQ",
+        difficulty: (q.difficulty as any) || "Medium",
+        usage: (q as any).usage || 0,
+        options: q.options || [],
+        correct: typeof (q as any).correct === "number" ? (q as any).correct : 0,
+        explanation: q.explanation || "",
+        tags: (q as any).tags || []
+      }));
+      setQuestions(normalized);
+    });
+    return () => unsubscribe();
+  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3000);
   };
 
-  const handleAddQuestion = (newQ: QuestionItem) => {
-    setQuestions(prev => [newQ, ...prev]);
-    showToast(`Added ${newQ.id} to Question Bank!`);
+  const handleAddQuestion = async (newQ: QuestionItem) => {
+    try {
+      await saveQuestionToFirestore({
+        id: newQ.id,
+        subject: newQ.subject,
+        topic: newQ.subject,
+        difficulty: newQ.difficulty,
+        question: newQ.text,
+        options: newQ.options || [],
+        answer: newQ.options && typeof newQ.correct === "number" ? newQ.options[newQ.correct] : "",
+        explanation: newQ.explanation || ""
+      });
+      showToast(`Added ${newQ.id} to Cloud Question Bank!`);
+    } catch (e) {
+      console.warn("Error saving to firestore:", e);
+    }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (window.confirm(`Are you sure you want to delete question ${id}?`)) {
-      setQuestions(prev => prev.filter(q => q.id !== id));
-      showToast(`Question ${id} removed.`);
+      try {
+        await deleteQuestionFromFirestore(id);
+        showToast(`Question ${id} removed.`);
+      } catch (e) {
+        console.warn("Error deleting question:", e);
+      }
     }
   };
 
@@ -1582,58 +1633,149 @@ export function AdminQuestions() {
 }
 
 // ── Proctoring ─────────────────────────────────────────────────────────────────
-const ALERTS: Array<{ id: number; student: string; assessment: string; time: string; type: string; severity: "medium" | "high" }> = [];
-
 export function AdminProctoring() {
+  const [liveAlerts, setLiveAlerts] = useState<ProctoringAlert[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeProctoringAlerts((alerts) => {
+      setLiveAlerts(alerts);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const activeAlerts = liveAlerts.filter(a => a.status === "active");
+  const highSeverity = liveAlerts.filter(a => a.severity === "high").length;
+  const terminatedCount = liveAlerts.filter(a => a.status === "terminated").length;
+
+  const handleReview = async (alertId: string) => {
+    await updateAlertStatus(alertId, "resolved", "Reviewed and verified by Proctor");
+    setToast("Incident verified and marked resolved.");
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleTerminate = async (alertId: string) => {
+    if (window.confirm("Are you sure you want to terminate this student's exam session?")) {
+      await updateAlertStatus(alertId, "terminated", "Session terminated due to integrity violation");
+      setToast("Student session terminated.");
+      setTimeout(() => setToast(null), 3000);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-5 page-enter">
       <div className="flex items-start justify-between flex-wrap gap-4">
-        <div><h1 className="font-display text-[28px] text-[#191C18]">Proctoring Dashboard</h1><div className="flex items-center gap-2 mt-1"><span className="proctor-dot bg-[#55624D]"/><p className="text-[13px] text-[#757870]">0 active sessions</p></div></div>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-[28px] text-[#191C18]">Proctoring Dashboard</h1>
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#EEF3E8] text-[#55624D] border border-[#D9E7CD]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#55624D] animate-pulse"/> Live Proctoring Stream
+            </span>
+          </div>
+          <div className="flex items-center gap-2 mt-1">
+            <span className="proctor-dot bg-[#55624D]"/>
+            <p className="text-[13px] text-[#757870]">{activeAlerts.length} active flag incidents</p>
+          </div>
+        </div>
         <Button 
           variant="secondary" 
           size="sm"
           onClick={() => {
             const today = new Date().toISOString().split("T")[0];
             const rows = [
-              ["Incident ID", "Timestamp", "Assessment Name", "Student", "Alert Type", "Severity", "Audit Resolution"],
-              ["INC-001", `${today} 10:14:22`, "Core CS & DSA Assessment", "Aarav Sharma", "Tab Switch Detected", "Medium", "Session Monitored & Warning Logged"],
-              ["INC-002", `${today} 10:22:05`, "Core CS & DSA Assessment", "Pooja Deshmukh", "Fullscreen Exit", "High", "Test Locked & Proctor Verified"],
-              ...ALERTS.map(a => [
-                `INC-${a.id}`,
-                a.time,
-                a.assessment,
-                a.student,
+              ["Incident ID", "Timestamp", "Assessment Name", "Student", "Alert Type", "Severity", "Status", "Resolution"],
+              ...liveAlerts.map(a => [
+                a.id,
+                a.timestamp ? new Date(a.timestamp).toLocaleString() : today,
+                a.assessmentName,
+                a.studentName,
                 a.type,
                 a.severity,
-                "Logged and reviewed"
+                a.status,
+                a.resolution || "Active monitoring"
               ])
             ];
             exportToCSV(`DOAP_Proctoring_Audit_Log_${today}.csv`, rows);
           }}
         >
-          <Download size={13}/> Export Log
+          <Download size={13}/> Export Audit Log
         </Button>
       </div>
+
+      {toast && (
+        <div className="p-3 bg-[#EEF3E8] border border-[#D9E7CD] text-[#55624D] rounded-xl text-[13px] flex items-center justify-between animate-fade-in">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 size={16} />
+            <span>{toast}</span>
+          </div>
+          <button onClick={() => setToast(null)} className="text-[#55624D] hover:text-[#191C18]">
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[{label:"Active Sessions",v:0,c:"#55624D"},{label:"Total Alerts",v:0,c:"#795B58"},{label:"High Severity",v:0,c:"#795B58"},{label:"Terminated",v:0,c:"#757870"}].map(s=>(
-          <Card key={s.label} className="p-4 text-center"><p className="text-[24px] font-bold" style={{color:s.c}}>{s.v}</p><p className="text-[11.5px] text-[#757870] mt-0.5">{s.label}</p></Card>
+        {[
+          {label:"Active Flags",v:activeAlerts.length,c:"#55624D"},
+          {label:"Total Incidents",v:liveAlerts.length,c:"#795B58"},
+          {label:"High Severity",v:highSeverity,c:"#BA1A1A"},
+          {label:"Terminated",v:terminatedCount,c:"#757870"}
+        ].map(s=>(
+          <Card key={s.label} className="p-4 text-center">
+            <p className="text-[24px] font-bold" style={{color:s.c}}>{s.v}</p>
+            <p className="text-[11.5px] text-[#757870] mt-0.5">{s.label}</p>
+          </Card>
         ))}
       </div>
+
       <Card className="p-5">
-        <SectionHeader title="Live Alerts"/>
+        <SectionHeader title="Real-Time Proctoring Incident Stream" subtitle="Fullscreen exits, tab switches, and integrity violations logged live from student sessions"/>
         <div className="flex flex-col gap-3 mt-4">
-          {ALERTS.length === 0 ? (
+          {liveAlerts.length === 0 ? (
             <div className="py-12 text-center flex flex-col items-center justify-center">
               <CheckCircle2 size={32} className="text-[#55624D] mb-2" />
               <p className="font-semibold text-[15px] text-[#191C18]">No Active Proctoring Violations</p>
               <p className="text-[12.5px] text-[#92968E] mt-1 max-w-sm">All live student assessment sessions are clean with zero flag events.</p>
             </div>
           ) : (
-            ALERTS.map(a=>(
-              <div key={a.id} className={`flex items-start gap-4 p-4 rounded-[10px] border ${a.severity==="high"?"border-red-200 bg-red-50":"border-[#FED7D2] bg-[#FFF1EF]"}`}>
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${a.severity==="high"?"bg-red-100":"bg-[#FED7D2]"}`}><AlertTriangle size={15} className={a.severity==="high"?"text-red-600":"text-[#795B58]"}/></div>
-                <div className="flex-1"><div className="flex items-center gap-2 mb-0.5"><p className="font-semibold text-[13.5px] text-[#191C18]">{a.student}</p><Badge variant={a.severity==="high"?"error":"warning"}>{a.type}</Badge></div><p className="text-[12px] text-[#757870]">{a.assessment} · {a.time}</p></div>
-                <div className="flex gap-1"><Button variant="secondary" size="sm">Review</Button><Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50">Terminate</Button></div>
+            liveAlerts.map(a=>(
+              <div key={a.id} className={`flex items-start gap-4 p-4 rounded-[10px] border transition-all ${
+                a.status === "terminated" ? "border-gray-300 bg-gray-50 opacity-75" :
+                a.severity === "high" ? "border-red-200 bg-red-50" : "border-[#FED7D2] bg-[#FFF1EF]"
+              }`}>
+                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                  a.severity === "high" ? "bg-red-100" : "bg-[#FED7D2]"
+                }`}>
+                  <AlertTriangle size={15} className={a.severity === "high" ? "text-red-600" : "text-[#795B58]"}/>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <p className="font-semibold text-[13.5px] text-[#191C18]">{a.studentName}</p>
+                    <Badge variant={a.status === "terminated" ? "neutral" : a.severity === "high" ? "error" : "warning"}>
+                      {a.type}
+                    </Badge>
+                    {a.status !== "active" && (
+                      <span className="text-[11px] px-2 py-0.5 rounded bg-white text-[#757870] font-mono border border-gray-200">
+                        {a.status.toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[12px] text-[#757870]">
+                    {a.assessmentName} · {a.timestamp ? new Date(a.timestamp).toLocaleTimeString() : "Just now"}
+                  </p>
+                  {a.details && (
+                    <p className="text-[11.5px] text-[#92968E] mt-1 italic">{a.details}</p>
+                  )}
+                  {a.resolution && (
+                    <p className="text-[11.5px] text-[#55624D] mt-1 font-medium">✓ {a.resolution}</p>
+                  )}
+                </div>
+                {a.status === "active" && (
+                  <div className="flex gap-1.5 flex-shrink-0">
+                    <Button variant="secondary" size="sm" onClick={() => handleReview(a.id)}>Review</Button>
+                    <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50" onClick={() => handleTerminate(a.id)}>Terminate</Button>
+                  </div>
+                )}
               </div>
             ))
           )}

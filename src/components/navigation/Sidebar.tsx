@@ -87,7 +87,7 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
       </div>
 
       {/* Admin role switcher - only for admin users */}
-      {onSwitchRole && (profile.role === "admin" || role === "admin" || profile.email === "thoratpratik2323@gmail.com" || localStorage.getItem("doap_admin_mode") === "true") && !collapsed && (
+      {onSwitchRole && (profile.role === "admin" || role === "admin" || ["thoratpratik2323@gmail.com", "parthsatpute246@gmail.com"].includes((profile.email || "").toLowerCase()) || localStorage.getItem("doap_admin_mode") === "true") && !collapsed && (
         <div className="px-3 pb-1">
           <button
             onClick={() => onSwitchRole(role === "admin" ? "student" : "admin")}

@@ -4,6 +4,7 @@ import { student, readinessBreakdown, performanceTrend, recentAssessments, upcom
 import { ArrowRight, Flame, Target, BookOpen, Brain, FileText, Zap, TrendingUp, Clock, AlertCircle, Code2 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useUser } from "../../context/UserContext";
+import { subscribeAssessments, AssessmentItem } from "../../services/assessmentSyncService";
 
 const recs = [
   { icon:<AlertCircle size={13}/>, text:"Your OS score is 69 — practice 20 more questions this week.",     action:"Practice Now", page:"practice", color:"#795B58" },
@@ -14,6 +15,15 @@ const recs = [
 
 export default function Dashboard({ onNavigate }: { onNavigate:(p:string)=>void }) {
   const { profile, activities } = useUser();
+  const [liveAssessments, setLiveAssessments] = React.useState<AssessmentItem[]>([]);
+
+  React.useEffect(() => {
+    const unsubscribe = subscribeAssessments((list) => {
+      setLiveAssessments(list.filter(a => a.status === "published"));
+    });
+    return () => unsubscribe();
+  }, []);
+
   const displayAssessments = activities.length > 0 
     ? activities.slice(0, 5).map((act, idx) => ({
         id: act.id || String(idx),
@@ -127,7 +137,7 @@ export default function Dashboard({ onNavigate }: { onNavigate:(p:string)=>void 
         {/* Upcoming */}
         <Card className="p-5">
           <SectionHeader title="Upcoming Assessments" action="View All" onAction={()=>onNavigate("assessments")}/>
-          {upcomingAssessments.length === 0 ? (
+          {liveAssessments.length === 0 ? (
             <div className="py-6 text-center text-[#757870]">
               <p className="text-[13px] font-medium text-[#191C18]">No upcoming assessments</p>
               <p className="text-[11.5px] mt-1 text-[#92968E]">New scheduled tests will appear here.</p>
@@ -135,14 +145,14 @@ export default function Dashboard({ onNavigate }: { onNavigate:(p:string)=>void 
             </div>
           ) : (
             <div className="flex flex-col gap-2 mt-4">
-              {upcomingAssessments.map(a=>(
-                <div key={a.name} className="flex items-start gap-3 p-3 rounded-[9px] bg-[#F4F6EF] hover:bg-[#F2F4ED] transition-colors cursor-pointer group" onClick={()=>onNavigate("assessments")}>
+              {liveAssessments.slice(0, 4).map(a=>(
+                <div key={a.id || a.name} className="flex items-start gap-3 p-3 rounded-[9px] bg-[#F4F6EF] hover:bg-[#F2F4ED] transition-colors cursor-pointer group" onClick={()=>onNavigate("assessments")}>
                   <div className="w-8 h-8 rounded-lg bg-[#D9E7CD] flex items-center justify-center flex-shrink-0"><BookOpen size={14} className="text-[#55624D]"/></div>
                   <div className="flex-1 min-w-0">
                     <p className="text-[13px] font-semibold text-[#191C18] truncate">{a.name}</p>
-                    <p className="text-[11.5px] text-[#757870]">{a.date} · {a.time}</p>
+                    <p className="text-[11.5px] text-[#757870]">{a.duration} mins · {a.questions} questions</p>
                     <div className="flex items-center gap-1.5 mt-1">
-                      <Badge variant="neutral">{a.type}</Badge>
+                      <Badge variant="neutral">{a.type || "Benchmark"}</Badge>
                       {a.proctored && <Badge variant="warning">Proctored</Badge>}
                     </div>
                   </div>

@@ -4,6 +4,7 @@ import {
   Pencil, Plus, Trash2, Upload, Users, X, FileText, Check, ShieldCheck
 } from "lucide-react";
 import { Badge, Button, Card, Input, PageTitle, Select, Textarea, Toggle } from "../../components/ui";
+import { saveAssessmentToFirestore } from "../../services/assessmentSyncService";
 
 interface ExtractedQuestion {
   id: string;
@@ -65,21 +66,34 @@ export function PdfAssessment() {
     setQuestions(prev => prev.map(q => q.id === id ? { ...q, ...patch } : q));
   }
 
-  function handlePublish() {
-    // Save to localStorage so student assessment view can see it
+  async function handlePublish() {
+    const assessmentName = fileName.replace(/\.pdf$/i, "").replace(/_/g, " ");
+    const assessmentId = `as-pdf-${Date.now()}`;
+    const newAssessment = {
+      id: assessmentId,
+      name: assessmentName,
+      type: "PDF Generated",
+      questions: questions.length,
+      duration: 45,
+      attempts: 0,
+      avgScore: 0,
+      status: "published" as const,
+      proctored: true,
+      permissions: { camera: true, microphone: false, fullscreen: true, tabs: true, focus: true, confidence: true },
+      questionsList: questions.map((q, idx) => ({
+        id: q.id || `q-${idx}`,
+        text: q.q,
+        options: q.options,
+        correct: q.options.indexOf(q.answer) !== -1 ? q.options.indexOf(q.answer) : 0,
+        subject: "Aptitude"
+      }))
+    };
+
     try {
-      const existing = JSON.parse(localStorage.getItem("doap_published_assessments") || "[]");
-      existing.unshift({
-        name: fileName.replace(/\.pdf$/i, "").replace(/_/g, " "),
-        questions: questions.length,
-        duration: 45,
-        type: "PDF Generated",
-        proctored: true,
-        status: "published",
-        createdAt: new Date().toISOString()
-      });
-      localStorage.setItem("doap_published_assessments", JSON.stringify(existing));
-    } catch {}
+      await saveAssessmentToFirestore(newAssessment);
+    } catch (e) {
+      console.warn("Could not save to firestore:", e);
+    }
     setStep(3);
   }
 

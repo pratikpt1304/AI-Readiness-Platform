@@ -25,7 +25,9 @@ import {
   orderBy, 
   limit, 
   onSnapshot, 
-  serverTimestamp 
+  serverTimestamp,
+  updateDoc,
+  deleteDoc
 } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -64,7 +66,9 @@ export {
   orderBy,
   limit,
   onSnapshot,
-  serverTimestamp
+  serverTimestamp,
+  updateDoc,
+  deleteDoc
 };
 
 // Initialize analytics safely

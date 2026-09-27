@@ -43,6 +43,9 @@ service cloud.firestore {
     // Collection: assessments
     // Document ID: {assessmentId}
     //
+    // Collection: proctoring_alerts
+    // Document ID: {alertId}
+    //
     // ===============================================================
 
     // Helper functions for authentication and authorization
@@ -57,7 +60,7 @@ service cloud.firestore {
     function isAdmin() {
       return isAuthenticated() && (
         (request.auth.token.email != null &&
-         request.auth.token.email in ['thoratpratik2323@gmail.com', 'admin@doap.edu', 'admin@sanjivani.edu']) ||
+         request.auth.token.email in ['thoratpratik2323@gmail.com', 'parthsatpute246@gmail.com', 'admin@doap.edu', 'admin@sanjivani.edu']) ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
       );
@@ -145,6 +148,15 @@ service cloud.firestore {
         allow read: if isAuthenticated();
         allow create, update, delete: if isAdmin();
       }
+    }
+
+    // Collection: /proctoring_alerts/{alertId}
+    // Real-time proctoring alerts and incident events:
+    // Students can report incidents (create), authenticated users can read (for live monitoring), admins can update and delete.
+    match /proctoring_alerts/{alertId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
     }
 
     // Default deny all other collections and wildcard paths

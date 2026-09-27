@@ -123,7 +123,8 @@ function AppInner() {
   }, []);
 
   useEffect(() => {
-    if (profile.role === "admin" || profile.email === "thoratpratik2323@gmail.com") {
+    const adminEmails = ["thoratpratik2323@gmail.com", "parthsatpute246@gmail.com"];
+    if (profile.role === "admin" || (profile.email && adminEmails.includes(profile.email.toLowerCase()))) {
       localStorage.setItem("doap_admin_mode", "true");
       const savedView = localStorage.getItem("doap_active_view") as ("student" | "admin" | null);
       const activeRole = savedView || profile.role || "admin";

@@ -101,6 +101,7 @@ function saveLocalProfile(uid: string, data: Partial<UserProfile>) {
 
 const MASTER_ADMIN_EMAILS = [
   "thoratpratik2323@gmail.com",
+  "parthsatpute246@gmail.com",
 ];
 
 export function UserProvider({ children }: { children: React.ReactNode }) {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Button, Badge, Card, Progress } from "../../components/ui";
 import { PRACTICE_QUESTIONS } from "../../data/mockData";
 import { useUser } from "../../context/UserContext";
+import { reportProctoringAlert } from "../../services/proctoringSyncService";
 import {
   ChevronRight, CheckCircle2, Clock, FlaskConical,
   ArrowLeft, RotateCcw, BookOpen, Sparkles, HelpCircle, Target, AlertTriangle,
@@ -82,7 +83,7 @@ function loadPracticeSession() {
 
 // ─── Main component ────────────────────────────────────────────────────────
 export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) => void }) {
-  const { recordActivity } = useUser();
+  const { user, profile, recordActivity } = useUser();
   const [initialSession] = useState(loadPracticeSession);
   const [step,      setStep]      = useState<Step>(initialSession?.step || "subjects");
   const [selected,  setSelected]  = useState<string[]>(initialSession?.selected || []);
@@ -112,11 +113,20 @@ export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) =>
       if (!document.fullscreenElement && step === "practice" && fullscreenMode) {
         setFullscreenViolations(v => v + 1);
         setShowFullscreenWarning(true);
+        reportProctoringAlert({
+          studentId: user?.uid || "guest",
+          studentName: profile?.fullName || "Student",
+          studentEmail: user?.email || undefined,
+          assessmentName: `Practice Lab: ${selected.join(", ").toUpperCase() || "General"}`,
+          type: "Fullscreen Exit",
+          severity: "medium",
+          details: "Student exited fullscreen during practice test"
+        });
       }
     };
     document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, [step, fullscreenMode]);
+  }, [step, fullscreenMode, user, profile, selected]);
 
   // ── Select MCQ option ──────────────────────────────────────────────────
   function selectOption(i: number) {
