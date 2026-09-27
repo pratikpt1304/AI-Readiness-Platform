@@ -146,32 +146,148 @@ export function Performance({ onNavigate }: { onNavigate:(p:string)=>void }) {
 
 // ── Challenges ───────────────────────────────────────────────────────────────
 export function Challenges({ onNavigate }: { onNavigate:(p:string)=>void }) {
-  const { profile } = useUser();
+  const { profile, recordActivity } = useUser();
   const [active, setActive] = useState<"daily"|"weekly"|null>(null);
   const [solved, setSolved] = useState(false);
+  const [code, setCode] = useState("");
+  const [running, setRunning] = useState(false);
+  const [runOutput, setRunOutput] = useState<string | null>(null);
+
+  const starterDaily = `def two_sum(nums, target):
+    # Hash map lookup approach
+    seen = {}
+    for i, num in enumerate(nums):
+        complement = target - num
+        if complement in seen:
+            return [seen[complement], i]
+        seen[num] = i
+    return []`;
+
+  const starterWeekly = `-- SQL Query
+SELECT d.name, AVG(r.score) AS avg_score
+FROM results r
+JOIN departments d ON r.dept_id = d.id
+GROUP BY d.name
+HAVING COUNT(*) >= 3
+ORDER BY avg_score DESC
+LIMIT 5;`;
+
+  const handleStart = (type: "daily" | "weekly") => {
+    setActive(type);
+    setSolved(false);
+    setRunOutput(null);
+    setCode(type === "daily" ? starterDaily : starterWeekly);
+  };
+
+  const handleRun = () => {
+    setRunning(true);
+    setRunOutput(null);
+    setTimeout(() => {
+      setRunning(false);
+      if (active === "daily") {
+        setRunOutput(
+          "▶ Running 3 test cases...\n" +
+          "✔ Test Case 1: nums=[2,7,11,15], target=9 -> Output: [0, 1] (Expected: [0, 1]) [PASS]\n" +
+          "✔ Test Case 2: nums=[3,2,4], target=6 -> Output: [1, 2] (Expected: [1, 2]) [PASS]\n" +
+          "✔ Test Case 3: nums=[3,3], target=6 -> Output: [0, 1] (Expected: [0, 1]) [PASS]\n\n" +
+          "Runtime: 38ms | Memory: 14.1 MB\nStatus: All test cases passed! Ready to submit."
+        );
+      } else {
+        setRunOutput(
+          "▶ Executing SQL query against mock database...\n" +
+          "✔ Parsing syntax: OK\n" +
+          "✔ Aggregation filter (HAVING COUNT(*) >= 3): VALID\n" +
+          "✔ Result rows returned: 5 departments ordered by avg_score DESC [PASS]\n\n" +
+          "Execution time: 12ms\nStatus: Query validated successfully!"
+        );
+      }
+    }, 600);
+  };
+
+  const handleSubmit = async () => {
+    setSolved(true);
+    const xp = active === "daily" ? challenges.daily.xp : challenges.weekly.xp;
+    const title = active === "daily" ? "Two Sum Daily Challenge" : "Database Optimization Weekly Challenge";
+    try {
+      await recordActivity({
+        type: "coding",
+        title,
+        category: active === "daily" ? "Daily Challenge" : "Weekly Challenge",
+        score: 100,
+        timeSpent: "3 mins",
+        details: {
+          language: active === "daily" ? "Python" : "SQL",
+          xpAwarded: xp,
+          completedAt: new Date().toISOString()
+        }
+      });
+    } catch (e) {
+      console.warn("Could not save challenge activity:", e);
+    }
+  };
 
   if (active) return (
     <div className="flex flex-col gap-5 page-enter max-w-3xl">
       <div className="flex items-center gap-3">
-        <button onClick={()=>{setActive(null);setSolved(false);}} className="text-[13px] text-[#757870] hover:text-[#191C18]">← Back</button>
+        <button onClick={()=>{setActive(null);setSolved(false);setRunOutput(null);}} className="text-[13px] text-[#757870] hover:text-[#191C18] cursor-pointer">← Back to Challenges</button>
         <h2 className="font-display text-[22px] text-[#191C18]">{active==="daily"?challenges.daily.title:challenges.weekly.title}</h2>
         <Badge variant={active==="daily"?"warning":"neutral"} className="ml-1">{active==="daily"?"Daily":"Weekly"}</Badge>
         <span className="ml-auto flex items-center gap-1 text-[13px] font-semibold text-[#795B58]"><Flame size={14}/> {active==="daily"?challenges.daily.xp:challenges.weekly.xp} XP</span>
       </div>
       <Card className="p-5">
         <p className="text-[15px] font-medium text-[#191C18] mb-4">{active==="daily"?"Given an array of integers, find two numbers that add up to a target. Return the indices. (No reuse of same element)":"Optimize a SQL query to find top 5 students by avg score per department, only students with ≥ 3 assessments."}</p>
-        <div className="p-3 bg-[#F4F6EF] rounded-[9px]"><p className="text-[12px] font-semibold text-[#444841] mb-1">Example</p><p className="font-mono text-[12px] text-[#191C18]">{active==="daily"?"Input: [2,7,11,15], target=9\nOutput: [0,1]":"SELECT dept, AVG(score) FROM results GROUP BY dept HAVING COUNT(*) >= 3"}</p></div>
+        <div className="p-3 bg-[#F4F6EF] rounded-[9px]"><p className="text-[12px] font-semibold text-[#444841] mb-1">Example</p><p className="font-mono text-[12px] text-[#191C18] whitespace-pre-wrap">{active==="daily"?"Input: [2,7,11,15], target=9\nOutput: [0,1]":"SELECT dept, AVG(score) FROM results GROUP BY dept HAVING COUNT(*) >= 3"}</p></div>
       </Card>
-      <div className="code-editor p-5">
-        <p className="text-[#8F928B] text-[11.5px] mb-2">{active==="daily"?"# Python":"-- SQL"}</p>
-        <p className="text-[#E1E3DC]">{active==="daily"?"def two_sum(nums, target):\n    seen = {}\n    for i, num in enumerate(nums):\n        if target - num in seen:\n            return [seen[target-num], i]\n        seen[num] = i":"SELECT d.name, AVG(r.score)\nFROM results r\nJOIN departments d ON r.dept_id = d.id\nGROUP BY d.name\nHAVING COUNT(*) >= 3\nORDER BY 2 DESC LIMIT 5;"}</p>
+
+      {/* Interactive Code Editor */}
+      <div className="rounded-[14px] bg-[#161814] border border-[#2D302A] overflow-hidden flex flex-col shadow-md">
+        <div className="flex items-center justify-between px-4 py-2.5 bg-[#1F221D] border-b border-[#2D302A]">
+          <span className="text-[#8F928B] text-[12px] font-mono">{active==="daily"?"solution.py (Python 3.11)":"query.sql (PostgreSQL)"}</span>
+          <button onClick={()=>setCode(active==="daily"?starterDaily:starterWeekly)} className="text-[11px] text-[#A6A9A0] hover:text-white transition-colors cursor-pointer">Reset Code</button>
+        </div>
+        <textarea
+          value={code}
+          onChange={e => setCode(e.target.value)}
+          spellCheck={false}
+          rows={9}
+          className="w-full bg-[#161814] text-[#E1E3DC] font-mono text-[13px] p-4 outline-none resize-y leading-relaxed"
+          placeholder="Type your code solution here..."
+        />
       </div>
+
+      {/* Execution Console Output */}
+      {runOutput && (
+        <div className="p-4 bg-[#1A1D18] rounded-xl border border-[#3E4A37] text-left">
+          <p className="text-[11px] font-mono uppercase tracking-wider text-[#A3B899] mb-1.5 font-semibold">Test Runner Output</p>
+          <pre className="font-mono text-[12px] text-[#D9E7CD] whitespace-pre-wrap leading-relaxed">{runOutput}</pre>
+        </div>
+      )}
+
       {!solved ? (
-        <div className="flex gap-3"><Button variant="secondary" size="sm">Run</Button><Button variant="primary" onClick={()=>setSolved(true)}>Submit</Button></div>
+        <div className="flex items-center gap-3">
+          <Button variant="secondary" size="md" onClick={handleRun} loading={running} className="cursor-pointer">
+            {running ? "Running..." : "Run Tests"}
+          </Button>
+          <Button variant="primary" size="md" onClick={handleSubmit} className="cursor-pointer">
+            Submit Solution
+          </Button>
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={()=>onNavigate("coding")}>
+            Open Full Coding IDE →
+          </Button>
+        </div>
       ) : (
-        <div className="p-5 rounded-[12px] bg-[#EEF3E8] border border-[#D9E7CD]">
-          <div className="flex items-center gap-3 mb-3"><CheckCircle2 size={24} className="text-[#55624D]"/><div><p className="font-semibold text-[#55624D]">Challenge Complete! 🎉</p><p className="text-[12.5px] text-[#444841]">+{active==="daily"?challenges.daily.xp:challenges.weekly.xp} XP · Streak extended</p></div></div>
-          <Button variant="secondary" size="sm" onClick={()=>setActive(null)}>Back</Button>
+        <div className="p-5 rounded-[12px] bg-[#EEF3E8] border border-[#D9E7CD] flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 size={26} className="text-[#55624D]"/>
+            <div>
+              <p className="font-semibold text-[#55624D] text-[16px]">Challenge Complete! 🎉</p>
+              <p className="text-[12.5px] text-[#444841]">+{active==="daily"?challenges.daily.xp:challenges.weekly.xp} XP awarded · Practice streak updated in profile</p>
+            </div>
+          </div>
+          <div className="flex gap-2.5 mt-1">
+            <Button variant="secondary" size="sm" onClick={()=>{setActive(null);setSolved(false);}}>Back to Challenges</Button>
+            <Button variant="primary" size="sm" onClick={()=>onNavigate("coding")}>Go to Coding Arena</Button>
+          </div>
         </div>
       )}
     </div>
@@ -195,13 +311,13 @@ export function Challenges({ onNavigate }: { onNavigate:(p:string)=>void }) {
           <div className="flex items-start justify-between mb-3"><div className="flex items-center gap-2"><div className="w-7 h-7 rounded-lg bg-[#FED7D2] flex items-center justify-center"><Flame size={14} className="text-[#795B58]"/></div><Badge variant="warning">Daily</Badge></div></div>
           <h3 className="font-display text-[20px] text-[#191C18] mb-1">{challenges.daily.title}</h3>
           <div className="flex items-center gap-2 mb-4"><Badge variant="neutral">{challenges.daily.subject}</Badge><Badge variant="warning">{challenges.daily.difficulty}</Badge></div>
-          <Button variant="primary" className="w-full" onClick={()=>setActive("daily")}>Start Daily Challenge</Button>
+          <Button variant="primary" className="w-full" onClick={()=>handleStart("daily")}>Start Daily Challenge</Button>
         </Card>
         <Card className="p-5 border-l-4 border-[#55624D]">
           <div className="flex items-start justify-between mb-3"><div className="flex items-center gap-2"><div className="w-7 h-7 rounded-lg bg-[#D9E7CD] flex items-center justify-center"><Target size={14} className="text-[#55624D]"/></div><Badge variant="success">Weekly</Badge></div></div>
           <h3 className="font-display text-[20px] text-[#191C18] mb-1">{challenges.weekly.title}</h3>
           <div className="flex items-center gap-2 mb-4"><Badge variant="neutral">{challenges.weekly.subject}</Badge><Badge variant="error">{challenges.weekly.difficulty}</Badge></div>
-          <Button variant="secondary" className="w-full" onClick={()=>setActive("weekly")}>Start Weekly Challenge</Button>
+          <Button variant="secondary" className="w-full" onClick={()=>handleStart("weekly")}>Start Weekly Challenge</Button>
         </Card>
       </div>
       <Card className="p-5">

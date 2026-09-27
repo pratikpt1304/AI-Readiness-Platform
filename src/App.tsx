@@ -164,8 +164,8 @@ function AppInner() {
     return (
       <div className="min-h-screen bg-[#F8FAF3] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-[10px] bg-black flex items-center justify-center animate-pulse overflow-hidden">
-            <img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" />
+          <div className="h-10 flex items-center justify-center animate-pulse">
+            <img src="/logo.png" alt="DOAP" className="h-9 w-auto object-contain" />
           </div>
           <p className="text-[13px] text-[#757870] font-medium">Loading DOAP…</p>
         </div>
@@ -301,9 +301,7 @@ function AppInner() {
 
             {/* Mobile Brand Mark */}
             <div className="flex md:hidden items-center gap-2">
-              <div className="w-6 h-6 rounded-[6px] bg-black flex items-center justify-center flex-shrink-0 overflow-hidden">
-                <img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" />
-              </div>
+              <img src="/logo.png" alt="DOAP" className="h-6 w-auto object-contain" />
               <span className="font-display text-[15px] font-bold text-[#191C18]">DOAP</span>
             </div>
 

@@ -480,44 +480,67 @@ export default function AssessmentFlow() {
       <div className="grid lg:grid-cols-[1fr_320px] gap-5">
         {/* Question Panel */}
         <Card className="p-6 bg-white">
-          <p className="text-[12px] text-[#92968E]">QUESTION {index+1} OF {currentQuestions.length}</p>
-          <div className="font-semibold text-[17px] text-[#191C18] mt-3">{currentQ.text}</div>
-          <div className="flex flex-col gap-3 mt-6">
+          <p className="text-[12px] text-[#92968E] font-medium tracking-wide">QUESTION {index+1} OF {currentQuestions.length}</p>
+          <div className="font-semibold text-[17px] text-[#191C18] mt-3 leading-relaxed">{currentQ.text}</div>
+          <div className="flex flex-col gap-2.5 mt-6">
             {currentQ.options.map((o, i) => (
-              <Button 
+              <button 
                 key={o} 
-                variant={current.answer === i ? "primary" : "secondary"} 
-                className="justify-start text-left py-3 cursor-pointer" 
-                onClick={() => record({ answer: i, confidence: null })}
+                type="button"
+                onClick={() => record({ answer: i, confidence: current.confidence || "Sure Answer" })}
+                className={`flex items-center gap-3.5 p-3.5 rounded-xl border text-left transition-all duration-150 cursor-pointer ${
+                  current.answer === i 
+                    ? "bg-[#EEF3E8] border-[#55624D] ring-2 ring-[#55624D]/25 shadow-xs" 
+                    : "bg-white border-[#E1E3DC] hover:border-[#55624D]/50 hover:bg-[#F9FAF6]"
+                }`}
               >
-                <span className="w-6 font-semibold">{String.fromCharCode(65+i)}.</span>
-                {o}
-              </Button>
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold border transition-colors flex-shrink-0 ${
+                  current.answer === i 
+                    ? "bg-[#55624D] border-[#55624D] text-white" 
+                    : "bg-[#F2F4ED] border-[#D1D4CC] text-[#444841]"
+                }`}>
+                  {String.fromCharCode(65+i)}
+                </div>
+                <span className="text-[14px] text-[#191C18] flex-1 font-medium">{o}</span>
+                {current.answer === i && (
+                  <CheckCircle2 size={17} className="text-[#55624D] flex-shrink-0" />
+                )}
+              </button>
             ))}
           </div>
         </Card>
 
         {/* Confidence Panel */}
-        <Card className={`p-5 transition-all bg-white ${current.answer === null ? "opacity-50" : "shadow-premium"}`}>
+        <Card className="p-5 transition-all bg-white shadow-premium">
           <div className="font-semibold text-[#191C18]">How confident are you?</div>
           <p className="text-[12px] text-[#757870] mt-1">This calibration tag is recorded with your response.</p>
           <div className="flex flex-col gap-2 mt-4">
-            {confidenceOptions.map(c => (
-              <Button 
-                key={c} 
-                disabled={current.answer === null} 
-                variant={current.confidence === c ? "primary" : "secondary"} 
-                className="justify-start cursor-pointer" 
-                onClick={() => record({ confidence: c })}
-              >
-                {c}
-              </Button>
-            ))}
+            {confidenceOptions.map(c => {
+              const active = current.confidence === c;
+              return (
+                <button 
+                  key={c} 
+                  type="button"
+                  onClick={() => record({ confidence: c })}
+                  className={`w-full py-2.5 px-3 rounded-lg text-left text-[13px] font-medium border transition-all cursor-pointer flex items-center justify-between ${
+                    active 
+                      ? "bg-[#55624D] text-white border-[#55624D]" 
+                      : "bg-[#F9FAF6] text-[#444841] border-[#E1E3DC] hover:border-[#55624D]/50"
+                  }`}
+                >
+                  <span>{c}</span>
+                  {active && <CheckCircle2 size={14} className="text-white" />}
+                </button>
+              );
+            })}
           </div>
-          {current.confidence && (
-            <div className="mt-4 text-[12px] text-[#55624D] bg-[#EEF3E8] p-3 rounded-lg">
-              <CheckCircle2 size={13} className="inline mr-1"/> Tagged: {current.confidence}
+          {current.confidence ? (
+            <div className="mt-4 text-[12px] text-[#55624D] bg-[#EEF3E8] p-3 rounded-lg flex items-center gap-1.5">
+              <CheckCircle2 size={13} className="text-[#55624D] flex-shrink-0"/>
+              <span>Calibration Tag: <strong>{current.confidence}</strong></span>
             </div>
+          ) : (
+            <p className="mt-3 text-[11px] text-[#92968E]">Option selection defaults to &quot;Sure Answer&quot;. You can change it anytime above.</p>
           )}
         </Card>
       </div>
@@ -526,16 +549,15 @@ export default function AssessmentFlow() {
       <div className="flex flex-wrap gap-1.5">
         {currentQuestions.map((_, i) => {
           const a = answers[i] || { answer: null, confidence: null };
-          const done = a.answer !== null && a.confidence !== null;
-          const partial = a.answer !== null && a.confidence === null;
+          const done = a.answer !== null;
           return (
             <button 
               key={i} 
+              type="button"
               onClick={() => setIndex(i)} 
               className={`w-8 h-8 rounded-lg text-[12px] font-semibold transition-all cursor-pointer ${
                 i === index ? "ring-2 ring-[#55624D] bg-[#D9E7CD] text-[#55624D]" : 
-                done ? "bg-[#55624D] text-white" : 
-                partial ? "bg-[#FED7D2] text-[#795B58]" : "bg-[#F2F4ED] text-[#757870]"
+                done ? "bg-[#55624D] text-white" : "bg-[#F2F4ED] text-[#757870] hover:bg-[#E4E7DF]"
               }`}
             >
               {i+1}
@@ -545,16 +567,28 @@ export default function AssessmentFlow() {
       </div>
 
       {/* Action Footer */}
-      <div className="flex justify-between">
+      <div className="flex justify-between items-center pt-2">
         <Button variant="ghost" disabled={index === 0} onClick={() => setIndex(i => i - 1)}>
           Previous
         </Button>
         {index < currentQuestions.length - 1 ? (
-          <Button disabled={!current.confidence} onClick={() => setIndex(i => i + 1)}>
-            Save & Next
+          <Button 
+            onClick={() => {
+              if (current.answer !== null && !current.confidence) {
+                record({ confidence: "Sure Answer" });
+              }
+              setIndex(i => i + 1);
+            }}
+          >
+            Save &amp; Next
           </Button>
         ) : (
-          <Button disabled={answers.some(a => !a.confidence)} onClick={handleSubmitAssessment}>
+          <Button 
+            onClick={() => {
+              setAnswers(prev => prev.map(a => a.answer !== null && !a.confidence ? { ...a, confidence: "Sure Answer" } : a));
+              handleSubmitAssessment();
+            }}
+          >
             Submit Assessment
           </Button>
         )}

@@ -187,7 +187,10 @@ export default function LoginScreen({ onLogin }: { onLogin: (role: "student" | "
     <div className="min-h-screen bg-[#F8FAF3] flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <button onClick={() => { setForgot(false); setResetMsg(null); }} className="text-[13px] text-[#757870] mb-8 hover:text-[#191C18]">← Back to sign in</button>
-        <div className="w-10 h-10 rounded-[10px] bg-black flex items-center justify-center mb-5 overflow-hidden"><img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" /></div>
+        <div className="flex items-center gap-2 mb-5">
+          <img src="/logo.png" alt="DOAP" className="h-8 w-auto object-contain rounded" />
+          <span className="font-display text-xl text-[#191C18] font-bold">DOAP</span>
+        </div>
         <h1 className="font-display text-2xl text-[#191C18] mb-1">Reset password</h1>
         <p className="text-[13.5px] text-[#757870] mb-6">{"We'll send a reset link to your email."}</p>
         <form className="flex flex-col gap-4" onSubmit={handleResetPassword}>
@@ -218,9 +221,9 @@ export default function LoginScreen({ onLogin }: { onLogin: (role: "student" | "
         <div className="absolute inset-0 opacity-[.03]" style={{backgroundImage:"radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)",backgroundSize:"32px 32px"}}/>
         <div className="absolute bottom-0 right-0 w-80 h-80 rounded-full bg-[#55624D] opacity-20 translate-x-20 translate-y-20 blur-3xl"/>
         <div className="absolute top-0 left-0 w-48 h-48 rounded-full bg-[#795B58] opacity-10 -translate-x-12 -translate-y-12 blur-2xl"/>
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-[8px] bg-black flex items-center justify-center overflow-hidden"><img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" /></div>
-          <span className="font-display text-xl text-white">DOAP</span>
+        <div className="relative z-10 flex items-center gap-2.5">
+          <img src="/logo.png" alt="DOAP" className="h-8 w-auto object-contain rounded bg-white/10 p-1" />
+          <span className="font-display text-xl text-white font-bold">DOAP</span>
         </div>
         <div className="relative z-10">
           <h2 className="font-display text-4xl text-white leading-tight mb-4">Your readiness<br/>operating system.</h2>
@@ -233,11 +236,9 @@ export default function LoginScreen({ onLogin }: { onLogin: (role: "student" | "
       <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 py-8 sm:py-10 overflow-y-auto">
         <div className="w-full max-w-sm">
           {/* Mobile brand header */}
-          <div className="lg:hidden flex items-center gap-2.5 mb-6">
-            <div className="w-8 h-8 rounded-[8px] bg-black flex items-center justify-center overflow-hidden">
-              <img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" />
-            </div>
-            <span className="font-display text-xl text-[#191C18]">DOAP</span>
+          <div className="lg:hidden flex items-center gap-2 mb-6">
+            <img src="/logo.png" alt="DOAP" className="h-8 w-auto object-contain rounded" />
+            <span className="font-display text-xl text-[#191C18] font-bold">DOAP</span>
           </div>
 
           {/* Auth Type Switcher (Sign In vs Sign Up) */}

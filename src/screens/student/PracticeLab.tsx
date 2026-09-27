@@ -130,17 +130,17 @@ export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) =>
 
   // ── Select MCQ option ──────────────────────────────────────────────────
   function selectOption(i: number) {
-    if (ans.option !== null) return; // locked after picking
     const next = [...answers];
-    next[qIndex] = { option: i, confidence: null };
+    const currentConf = next[qIndex]?.confidence || "sure-answer";
+    next[qIndex] = { option: i, confidence: currentConf };
     setAnswers(next);
   }
 
   // ── Select confidence tag ──────────────────────────────────────────────
   function selectConfidence(c: Confidence) {
-    if (ans.option === null) return;
     const next = [...answers];
-    next[qIndex] = { ...next[qIndex], confidence: c };
+    const curOpt = next[qIndex]?.option ?? null;
+    next[qIndex] = { option: curOpt, confidence: c };
     setAnswers(next);
   }
 
@@ -150,17 +150,13 @@ export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) =>
 
   // ── Quick helpers for option styling ──────────────────────────────────
   function optionClass(i: number) {
-    const base = "flex items-center gap-3 w-full p-4 rounded-[10px] border-2 text-left transition-all duration-150 ";
-    if (ans.option === null) {
-      return base + "border-[#E1E3DC] bg-white hover:border-[#55624D]/40 hover:bg-[#F4F6EF] cursor-pointer";
-    }
-    if (i === ans.option) return base + "border-[#55624D] bg-[#EEF3E8] cursor-default";
-    return base + "border-[#E1E3DC] bg-white opacity-60 cursor-default";
+    const base = "flex items-center gap-3 w-full p-4 rounded-[10px] border-2 text-left transition-all duration-150 cursor-pointer ";
+    if (i === ans.option) return base + "border-[#55624D] bg-[#EEF3E8] shadow-xs";
+    return base + "border-[#E1E3DC] bg-white hover:border-[#55624D]/40 hover:bg-[#F4F6EF]";
   }
 
   function optionCircle(i: number) {
     const base = "w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 text-[11px] font-bold transition-all ";
-    if (ans.option === null)                          return base + "border-[#C5C8BE] text-[#757870]";
     if (i === ans.option) return base + "border-[#55624D] bg-[#55624D] text-white";
     return base + "border-[#C5C8BE] text-[#757870]";
   }
@@ -596,36 +592,52 @@ export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) =>
         </button>
 
         {qIndex < questions.length-1 ? (
-          <Button variant="primary" className="ml-auto" onClick={()=>setQIndex(i=>i+1)}
-            disabled={!optionPicked || !confidencePicked}>
+          <Button 
+            variant="primary" 
+            className="ml-auto cursor-pointer" 
+            onClick={() => {
+              if (ans.option !== null && !ans.confidence) {
+                selectConfidence("sure-answer");
+              }
+              setQIndex(i => i + 1);
+            }}
+          >
             Next →
-            {optionPicked && !confidencePicked && <span className="text-[11px] opacity-70 ml-1">(pick confidence first)</span>}
           </Button>
         ) : (
-          <Button variant="primary" className="ml-auto" onClick={async ()=>{
-            setStep("results");
-            if (document.fullscreenElement) {
-              document.exitFullscreen?.().catch(() => {});
-            }
-            const acc = questions.length ? Math.round(totalCorrect / questions.length * 100) : 0;
-            const primarySubj = SUBJECTS.find(s => selected.includes(s.id))?.label || "Practice Lab";
-            try {
-              await recordActivity({
-                type: "practice",
-                title: `${primarySubj} Practice`,
-                category: primarySubj,
-                score: acc,
-                totalQuestions: questions.length,
-                correctCount: totalCorrect,
-                details: {
-                  level: level || "beginner",
-                  topics,
+          <Button 
+            variant="primary" 
+            className="ml-auto cursor-pointer" 
+            onClick={async () => {
+              answers.forEach((a, idx) => {
+                if (a.option !== null && !a.confidence) {
+                  answers[idx].confidence = "sure-answer";
                 }
               });
-            } catch (err) {
-              console.warn("Could not save practice activity to Firestore:", err);
-            }
-          }} disabled={!optionPicked || !confidencePicked || totalAnswered<questions.length}>
+              setStep("results");
+              if (document.fullscreenElement) {
+                document.exitFullscreen?.().catch(() => {});
+              }
+              const acc = questions.length ? Math.round(totalCorrect / questions.length * 100) : 0;
+              const primarySubj = SUBJECTS.find(s => selected.includes(s.id))?.label || "Practice Lab";
+              try {
+                await recordActivity({
+                  type: "practice",
+                  title: `${primarySubj} Practice`,
+                  category: primarySubj,
+                  score: acc,
+                  totalQuestions: questions.length,
+                  correctCount: totalCorrect,
+                  details: {
+                    level: level || "beginner",
+                    topics,
+                  }
+                });
+              } catch (err) {
+                console.warn("Could not save practice activity to Firestore:", err);
+              }
+            }}
+          >
             Submit Session
           </Button>
         )}

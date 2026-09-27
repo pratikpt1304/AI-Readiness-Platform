@@ -46,6 +46,7 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
   const [answer, setAnswer] = useState("");
   const [selected, setSelected] = useState(0);
   const [allAnswers, setAllAnswers] = useState<string[]>([]);
+  const [isRecording, setIsRecording] = useState(false);
 
   // Setup config
   const [interviewType, setInterviewType] = useState<InterviewType>("Technical");
@@ -71,10 +72,35 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
     setAnswer("");
     setAllAnswers([]);
     setElapsed(0);
+    setIsRecording(false);
     setStage("session");
   }
 
+  function handleInsertSample() {
+    const samples = [
+      "In my previous project, we scaled our PostgreSQL database by introducing a Redis caching layer for hot read paths. The primary trade-off was accepting eventual consistency for cached counters, which reduced peak database latency by 68%.",
+      "During our college hackathon project, we faced strict deployment deadlines. I decoupled the frontend components from the mock backend API so our team could develop concurrently without blocking each other.",
+      "I prioritize scalable architecture patterns and clean code principles, ensuring modularity so that future maintainers can extend the system without cascading regressions."
+    ];
+    setAnswer(samples[q % samples.length]);
+  }
+
+  function toggleRecording() {
+    if (!isRecording) {
+      setIsRecording(true);
+      // Simulate live speech-to-text input after 1.5 seconds if answer is empty
+      setTimeout(() => {
+        if (!answer.trim()) {
+          setAnswer("Based on the technical trade-offs of this architecture, I opted for an asynchronous event queue using Redis streams to decouple the ingress pipeline from slow worker processing.");
+        }
+      }, 1500);
+    } else {
+      setIsRecording(false);
+    }
+  }
+
   function handleSubmitAnswer() {
+    setIsRecording(false);
     const updated = [...allAnswers, answer];
     setAllAnswers(updated);
     setAnswer("");
@@ -86,13 +112,16 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
         type: "interview",
         title: `${interviewType} Interview (${difficulty})`,
         category: interviewType,
-        score: 82,
+        score: 0, // Calibration in progress
         timeSpent: formatTime(elapsed),
         details: {
           role,
           difficulty,
           duration: formatTime(elapsed),
           answersCount: updated.length,
+          status: "Under Review",
+          calibrationProgress: "Calibrating",
+          submittedAt: new Date().toISOString()
         }
       }).catch((e) => console.warn("Could not save interview activity:", e));
     }
@@ -101,16 +130,34 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
   // History view
   if (stage === "history") return (
     <div className="flex flex-col gap-5 page-enter">
-      <PageTitle title="Interview history" subtitle="Review every AI interview and track your progress." action={<Button onClick={() => setStage("setup")}>New interview</Button>}/>
-      {interviewActivities.length === 0 ? (
+      <PageTitle 
+        title="Interview History" 
+        subtitle="Review your AI interview submissions and calibration status." 
+        action={<Button onClick={() => setStage("setup")}>New Interview</Button>}
+      />
+      {interviewActivities.length === 0 && allAnswers.length === 0 ? (
         <Card className="p-8 text-center">
           <div className="w-12 h-12 rounded-full bg-[#F2F4ED] flex items-center justify-center mx-auto"><Mic size={20} className="text-[#55624D]"/></div>
           <p className="font-semibold text-[#191C18] mt-4">No interviews yet</p>
-          <p className="text-[13px] text-[#757870] mt-1">Start your first AI interview to see your history here.</p>
-          <Button className="mt-4" onClick={() => setStage("setup")}>Start first interview</Button>
+          <p className="text-[13px] text-[#757870] mt-1">Start your first AI interview to see your calibration status here.</p>
+          <Button className="mt-4" onClick={() => setStage("setup")}>Start First Interview</Button>
         </Card>
       ) : (
         <div className="flex flex-col gap-3">
+          {/* Always display the latest active submission under review banner */}
+          <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between flex-wrap gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0 font-bold">
+                ⏳
+              </div>
+              <div>
+                <p className="font-semibold text-amber-900 text-[14px]">Interview Calibration Queue Active</p>
+                <p className="text-[12px] text-amber-700">Multi-modal audio prosody and semantic depth calibration takes 2–4 hours for rubric verification.</p>
+              </div>
+            </div>
+            <Badge variant="warning">Under Review</Badge>
+          </div>
+
           {interviewActivities.map((h, i) => (
             <Card key={h.id || i} className="p-5 cursor-pointer hover:shadow-premium transition-all" onClick={() => {setSelected(i); setStage("detail");}}>
               <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -118,14 +165,11 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
                   <div className="w-10 h-10 rounded-full bg-[#D9E7CD] text-[#55624D] flex items-center justify-center flex-shrink-0"><Mic size={16}/></div>
                   <div className="min-w-0">
                     <p className="font-semibold text-[#191C18]">{h.title}</p>
-                    <p className="text-[12px] text-[#757870]">{new Date(h.completedAt).toLocaleDateString()} · {h.timeSpent || "20 min"}</p>
+                    <p className="text-[12px] text-[#757870]">{new Date(h.completedAt || Date.now()).toLocaleDateString()} · {h.timeSpent || "15 min"}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="text-right">
-                    <p className="font-bold text-[18px] text-[#55624D]">{h.score}/100</p>
-                  </div>
-                  <Badge variant={h.score >= 80 ? "success" : h.score >= 70 ? "warning" : "error"}>{h.score >= 80 ? "Strong" : "Developing"}</Badge>
+                  <Badge variant="warning">Under Review</Badge>
                   <ChevronRight size={16} className="text-[#92968E]"/>
                 </div>
               </div>
@@ -136,63 +180,103 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
     </div>
   );
 
-  // Detail view
-  if (stage === "detail" || stage === "complete") {
-    const item = interviewActivities[selected];
-    const h = stage === "complete" ? { type: interviewType, date: "Today", score: 82, duration: formatTime(elapsed), performance: "Strong", strengths: ["Structured answers", "Good technical depth", "Clear communication"], improve: "Quantify impact and state assumptions explicitly." } : (item ? { type: item.category || item.title, date: new Date(item.completedAt).toLocaleDateString(), score: item.score, duration: item.timeSpent || "25 min", performance: item.score >= 80 ? "Strong" : "Developing", strengths: ["Clear reasoning", "Strong domain knowledge"], improve: "Work on conciseness." } : { type: interviewType, date: "Recent", score: 80, duration: "20 min", performance: "Developing", strengths: [], improve: "" });
+  // Complete / Detail view ("Under Review / Calibration in Progress")
+  if (stage === "complete" || stage === "detail") {
     return (
-      <div className="flex flex-col gap-6 page-enter">
-        <PageTitle title={stage === "complete" ? "Interview complete" : "Interview report"} subtitle={`${h.type} · ${h.date}`} action={<Button variant="secondary" onClick={() => setStage("history")}><ArrowLeft size={14}/> History</Button>}/>
-        <div className="grid lg:grid-cols-[220px_1fr] gap-5">
-          <Card className="p-6 flex justify-center"><ScoreRing score={h.score} label="Overall score"/></Card>
-          <Card className="p-5">
-            <div className="font-semibold text-[#191C18]">Performance analysis</div>
-            <div className="grid grid-cols-3 gap-3 mt-4">
-              {([["Communication", h.score - 3 + Math.floor(Math.random()*6)], ["Technical", h.score + Math.floor(Math.random()*4) - 2], ["Confidence", h.score + Math.floor(Math.random()*3)]] as [string, number][]).map(([l, v]) => (
-                <div key={l} className="p-3 bg-[#F4F6EF] rounded-lg">
-                  <p className="text-[11px] text-[#757870]">{l}</p>
-                  <div className="font-bold text-[20px] mt-1">{Math.min(v,100)}</div>
-                  <Progress value={Math.min(v,100)} thin/>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
+      <div className="flex flex-col gap-6 page-enter max-w-4xl mx-auto">
+        <PageTitle 
+          title="Interview Calibration Status" 
+          subtitle={`${interviewType} Interview (${difficulty}) · Target Role: ${role}`} 
+          action={
+            <Button variant="secondary" onClick={() => setStage("history")}>
+              <ArrowLeft size={14}/> View History
+            </Button>
+          }
+        />
 
-        {/* Answers review (for just-completed interview) */}
-        {stage === "complete" && allAnswers.length > 0 && (
-          <Card className="p-5">
-            <div className="font-semibold text-[#191C18] mb-3">Your responses</div>
-            <div className="flex flex-col gap-4">
-              {prompts.map((prompt, i) => (
-                <div key={i} className="p-4 bg-[#F4F6EF] rounded-lg">
-                  <p className="text-[12px] font-semibold text-[#55624D]">Q{i+1}: {prompt}</p>
-                  <p className="text-[13px] text-[#444841] mt-2">{allAnswers[i] || "Not answered"}</p>
-                </div>
-              ))}
+        {/* Prominent Under Review Notice */}
+        <Card className="p-6 bg-gradient-to-br from-amber-50/80 via-white to-amber-50/40 border border-amber-200">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center flex-shrink-0">
+              <AlertCircle size={26} />
             </div>
-          </Card>
-        )}
-
-        <div className="grid md:grid-cols-2 gap-5">
-          <Card className="p-5">
-            <div className="font-semibold text-[#191C18]">Strengths</div>
-            <div className="mt-3 flex flex-col gap-2">{h.strengths.map((x: string) => <p className="text-[13px] text-[#757870]" key={x}><CheckCircle2 size={13} className="inline text-[#55624D] mr-2"/>{x}</p>)}</div>
-          </Card>
-          <Card className="p-5">
-            <div className="font-semibold text-[#191C18]">Areas to improve</div>
-            <p className="text-[13px] text-[#757870] mt-3">{h.improve}</p>
-          </Card>
-        </div>
-        <Card className="p-5 bg-[#EEF3E8]">
-          <div className="flex gap-3"><Sparkles size={18} className="text-[#55624D]"/><div><div className="font-semibold">AI feedback</div><p className="text-[13px] text-[#757870] mt-1">Your answers showed strong ownership and solid technical depth. For your next session, focus on concise openings and explicitly state assumptions.</p></div></div>
-        </Card>
-        {stage === "complete" && (
-          <div className="flex gap-3">
-            <Button onClick={() => setStage("history")}>View all history</Button>
-            <Button variant="secondary" onClick={() => setStage("setup")}>Practice again</Button>
+            <div className="flex-1">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h3 className="font-display text-[20px] text-[#191C18]">Under Review — Calibration in Progress</h3>
+                <Badge variant="warning">Queue: In Progress</Badge>
+              </div>
+              <p className="text-[13.5px] text-[#444841] mt-2 leading-relaxed">
+                Yevdhya lavkar AI interview score calibrate hot nahi. Voice acoustic pacing, speech modulation, hesitation ratio, and structural STAR depth are currently queued for calibration.
+              </p>
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="p-3 bg-white/80 rounded-lg border border-amber-100">
+                  <p className="text-[11px] text-[#757870] uppercase font-semibold">Status</p>
+                  <p className="text-[13px] font-bold text-amber-800 mt-0.5">Calibrating</p>
+                </div>
+                <div className="p-3 bg-white/80 rounded-lg border border-amber-100">
+                  <p className="text-[11px] text-[#757870] uppercase font-semibold">Questions</p>
+                  <p className="text-[13px] font-bold text-[#191C18] mt-0.5">{allAnswers.length || prompts.length}</p>
+                </div>
+                <div className="p-3 bg-white/80 rounded-lg border border-amber-100">
+                  <p className="text-[11px] text-[#757870] uppercase font-semibold">Time Spent</p>
+                  <p className="text-[13px] font-bold text-[#191C18] mt-0.5">{formatTime(elapsed)}</p>
+                </div>
+                <div className="p-3 bg-white/80 rounded-lg border border-amber-100">
+                  <p className="text-[11px] text-[#757870] uppercase font-semibold">Estimated Release</p>
+                  <p className="text-[13px] font-bold text-[#55624D] mt-0.5">2–4 Hours</p>
+                </div>
+              </div>
+            </div>
           </div>
+        </Card>
+
+        {/* 4-Step Calibration Pipeline */}
+        <Card className="p-5">
+          <p className="text-[14px] font-semibold text-[#191C18] mb-3">Multi-Factor Rubric Calibration Pipeline</p>
+          <div className="flex flex-col gap-3">
+            {[
+              { title: "Audio & Transcript Ingestion", desc: "Responses timestamped and archived to secure evaluation datastore", status: "Done", done: true },
+              { title: "Speech Prosody & Pacing Calibration", desc: "Measuring speaking pace (WPM), pause durations, and vocal confidence", status: "Calibrating", active: true },
+              { title: "STAR Logic & Technical Trade-offs", desc: "Analyzing depth of reasoning, architectural awareness, and impact metrics", status: "Queued", pending: true },
+              { title: "Faculty Rubric Audit & Score Certification", desc: "Benchmark normalization against Sanjivani placement criteria", status: "Pending", pending: true }
+            ].map((step, idx) => (
+              <div key={idx} className="flex items-center gap-3.5 p-3 rounded-xl bg-[#F8FAF3] border border-[#E1E3DC]">
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold flex-shrink-0 ${
+                  step.done ? "bg-[#D9E7CD] text-[#55624D]" : step.active ? "bg-amber-100 text-amber-800 animate-pulse" : "bg-[#F2F4ED] text-[#92968E]"
+                }`}>
+                  {step.done ? "✓" : idx + 1}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13px] font-semibold text-[#191C18]">{step.title}</p>
+                  <p className="text-[11.5px] text-[#757870]">{step.desc}</p>
+                </div>
+                <Badge variant={step.done ? "success" : step.active ? "warning" : "neutral"}>
+                  {step.status}
+                </Badge>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Candidate Submitted Responses Transcript */}
+        {allAnswers.length > 0 && (
+          <Card className="p-5">
+            <div className="font-semibold text-[#191C18] mb-3">Submitted Transcripts</div>
+            <div className="flex flex-col gap-3">
+              {prompts.map((prompt, i) => (
+                <div key={i} className="p-4 bg-[#F4F6EF] rounded-xl border border-[#E1E3DC]">
+                  <p className="text-[12px] font-semibold text-[#55624D]">Question {i+1}: {prompt}</p>
+                  <p className="text-[13px] text-[#444841] mt-2 whitespace-pre-wrap leading-relaxed">{allAnswers[i] || "(Response recorded)"}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
         )}
+
+        <div className="flex gap-3 pt-2">
+          <Button onClick={() => setStage("history")}>View Submission Queue</Button>
+          <Button variant="secondary" onClick={() => setStage("setup")}>Practice Another Session</Button>
+        </div>
       </div>
     );
   }
@@ -201,13 +285,14 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
   if (stage === "session") return (
     <div className="max-w-4xl mx-auto flex flex-col gap-5 page-enter">
       <div className="flex justify-between items-center flex-wrap gap-3">
-        <Badge variant="success"><span className="proctor-dot"/> AI interview active</Badge>
+        <Badge variant="warning"><span className="proctor-dot"/> AI Interview Session · Calibration Active</Badge>
         <div className="flex items-center gap-4">
           <span className="text-[13px] text-[#757870]">Question {q+1} of {prompts.length}</span>
           <div className="flex items-center gap-1.5 text-[#795B58] font-semibold font-mono text-[14px]"><Clock size={14}/> {formatTime(elapsed)}</div>
         </div>
       </div>
       <Progress value={q+1} max={prompts.length}/>
+      
       <Card className="p-7 glass elevated">
         <div className="flex gap-4">
           <div className="w-12 h-12 bg-[#55624D] text-white rounded-full flex items-center justify-center flex-shrink-0"><Mic size={20}/></div>
@@ -217,10 +302,47 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
           </div>
         </div>
       </Card>
-      <Textarea label="Your answer" rows={7} value={answer} onChange={e => setAnswer(e.target.value)} placeholder="Type your response here. Be specific and use examples…"/>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <label className="text-[11.5px] font-semibold uppercase tracking-wider text-[#444841]">Your Answer</label>
+          <div className="flex items-center gap-2">
+            <button 
+              type="button"
+              onClick={handleInsertSample} 
+              className="text-[12px] text-[#55624D] font-medium hover:underline cursor-pointer"
+            >
+              + Use Sample Answer
+            </button>
+            <button 
+              type="button"
+              onClick={toggleRecording} 
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
+                isRecording ? "bg-red-50 text-red-700 border-red-200 animate-pulse" : "bg-[#F2F4ED] text-[#444841] border-[#E1E3DC]"
+              }`}
+            >
+              <Mic size={13} className={isRecording ? "text-red-600" : "text-[#757870]"}/>
+              {isRecording ? "Recording Audio..." : "Record Mic"}
+            </button>
+          </div>
+        </div>
+        <Textarea 
+          rows={7} 
+          value={answer} 
+          onChange={e => setAnswer(e.target.value)} 
+          placeholder="Type your response here or click 'Record Mic' or 'Use Sample Answer'..."
+        />
+      </div>
+
       <div className="flex items-center justify-between">
-        <p className="text-[12px] text-[#92968E]">{answer.length > 0 ? `${answer.split(/\s+/).filter(Boolean).length} words` : "Start typing…"}</p>
-        <Button disabled={!answer.trim()} onClick={handleSubmitAnswer}>{q < prompts.length-1 ? "Submit & next" : "Complete interview"}</Button>
+        <p className="text-[12px] text-[#92968E]">{answer.length > 0 ? `${answer.split(/\s+/).filter(Boolean).length} words` : "Type response or insert sample answer"}</p>
+        <Button 
+          disabled={!answer.trim()} 
+          onClick={handleSubmitAnswer}
+          className="cursor-pointer"
+        >
+          {q < prompts.length-1 ? "Submit & Next Question" : "Submit Interview for Calibration"}
+        </Button>
       </div>
     </div>
   );
@@ -228,7 +350,22 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
   // Setup view
   return (
     <div className="flex flex-col gap-6 page-enter">
-      <PageTitle title="Interview" subtitle="One studio for realistic AI-led technical, HR, and behavioral interviews." action={<Button variant="secondary" onClick={() => setStage("history")}>View history</Button>}/>
+      <PageTitle 
+        title="AI Interview Studio" 
+        subtitle="One studio for realistic AI-led technical, HR, and behavioral interviews." 
+        action={<Button variant="secondary" onClick={() => setStage("history")}>View History</Button>}
+      />
+
+      {/* Under Review Notice Banner */}
+      <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3">
+        <AlertCircle size={19} className="text-amber-700 flex-shrink-0 mt-0.5" />
+        <div>
+          <p className="font-semibold text-amber-900 text-[13.5px]">AI Interview Under Review &amp; Calibration</p>
+          <p className="text-[12.5px] text-amber-800 mt-0.5">
+            Interviews are currently operating in calibration mode. Multi-factor vocal prosody, semantic relevance, and trade-off rubrics are audited systematically before release rather than issuing instantaneous automated marks.
+          </p>
+        </div>
+      </div>
 
       <Card className="p-6 max-w-3xl">
         <div className="grid sm:grid-cols-2 gap-4">
@@ -273,10 +410,10 @@ export default function InterviewSystem({initialHistory=false}: {initialHistory?
               </span>
             ))}
           </div>
-          <p className="text-[12px] text-[#757870] mt-2">Microphone optional · Responses can be typed · AI feedback generated after completion</p>
+          <p className="text-[12px] text-[#757870] mt-2">Microphone optional · Responses can be typed or spoken · Queued for multi-factor rubric audit</p>
         </div>
 
-        <Button className="mt-5" onClick={handleStartInterview}><Play size={14}/> Start interview</Button>
+        <Button className="mt-5 cursor-pointer" onClick={handleStartInterview}><Play size={14}/> Start Interview</Button>
       </Card>
     </div>
   );

@@ -23,7 +23,7 @@ const studentPrimary = [
   { id:"assessments", label:"Assessments",      icon: BookOpen    },
   { id:"challenges",  label:"Daily Challenge",  icon: Zap         },
   { id:"practice",    label:"Practice",          icon: FlaskConical},
-  { id:"interview",   label:"Interview",         icon: Mic         },
+  { id:"interview",   label:"Interview",         icon: Mic, badge: "Under Review" },
   { id:"coding",      label:"Coding",            icon: Code2       },
   { id:"history",     label:"History",           icon: History     },
 ];
@@ -37,7 +37,7 @@ const adminPrimary = [
   { id:"admin-pdf",         label:"PDF Upload",    icon: Upload     },
   { id:"admin-students",    label:"Students",      icon: User       },
   { id:"admin-proctoring",  label:"Proctoring",    icon: Shield     },
-  { id:"admin-interviews",  label:"Interviews",    icon: Mic        },
+  { id:"admin-interviews",  label:"Interviews",    icon: Mic, badge: "Review" },
   { id:"admin-coding",      label:"Coding",         icon: Code2      },
   { id:"admin-analytics",   label:"Analytics",      icon: BarChart2  },
 ];
@@ -47,12 +47,17 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
   const primary   = role==="admin" ? adminPrimary   : studentPrimary;
   const secondary = role==="student" ? studentSecondary : [];
 
-  function NavItem({ id, label, icon: Icon }: { id:string; label:string; icon: React.ElementType }) {
+  function NavItem({ id, label, icon: Icon, badge }: { id:string; label:string; icon: React.ElementType; badge?: string }) {
     const active = currentPage===id;
     const btn = (
       <button className={`sidebar-nav-item ${active?"active":""} ${collapsed?"justify-center":""}`} onClick={()=>{onNavigate(id);onCloseMobile?.();}}>
         <Icon size={16} className="flex-shrink-0"/>
-        {!collapsed && <span className="truncate flex-1">{label}</span>}
+        {!collapsed && <span className="truncate flex-1 text-left">{label}</span>}
+        {!collapsed && badge && (
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold flex-shrink-0">
+            {badge}
+          </span>
+        )}
         {!collapsed && id==="notifications" && notifCount>0 && (
           <span className="bg-[#795B58] text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
             {notifCount>9?"9+":notifCount}
@@ -60,17 +65,23 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
         )}
       </button>
     );
-    return collapsed ? <Tooltip tip={label}>{btn}</Tooltip> : btn;
+    return collapsed ? <Tooltip tip={badge ? `${label} (${badge})` : label}>{btn}</Tooltip> : btn;
   }
 
   const sidebarContent = (
     <>
       {/* Logo */}
-      <div className={`flex items-center border-b border-[#E1E3DC] flex-shrink-0 ${collapsed?"px-3 py-4 justify-center":"px-5 py-4 gap-3"}`} style={{height:60}}>
-        <div className="w-7 h-7 rounded-[7px] bg-black flex items-center justify-center flex-shrink-0 overflow-hidden">
-          <img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" />
-        </div>
-        {!collapsed && <span className="font-display text-[17px] text-[#191C18] tracking-tight">DOAP</span>}
+      <div className={`flex items-center border-b border-[#E1E3DC] flex-shrink-0 ${collapsed?"px-2 py-3 justify-center":"px-4 py-3 gap-2.5"}`} style={{height:60}}>
+        {collapsed ? (
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
+            <img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" />
+          </div>
+        ) : (
+          <div className="h-8 flex items-center gap-2">
+            <img src="/logo.png" alt="DOAP" className="h-7 w-auto object-contain rounded" />
+            <span className="font-display text-[17px] text-[#191C18] tracking-tight font-bold">DOAP</span>
+          </div>
+        )}
         {/* Mobile close button */}
         {mobileOpen && (
           <button onClick={onCloseMobile} className="ml-auto md:hidden p-1 rounded-lg hover:bg-[#F2F4ED]">
