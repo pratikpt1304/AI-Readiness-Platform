@@ -43,14 +43,35 @@ const adminPrimary = [
 ];
 
 export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCollapse, role="student", notifCount=0, onSwitchRole, mobileOpen, onCloseMobile, dark=false, onToggleDark }: SidebarProps) {
-  const { profile } = useUser();
-  const primary   = role==="admin" ? adminPrimary   : studentPrimary;
+  const { profile, user } = useUser();
+  const adminEmails = ["thoratpratik2323@gmail.com", "parthsatpute246@gmail.com"];
+  const isAdminUser = profile.role === "admin" || role === "admin" ||
+    (profile.email && adminEmails.includes(profile.email.toLowerCase().trim())) ||
+    (user?.email && adminEmails.includes(user.email.toLowerCase().trim())) ||
+    localStorage.getItem("doap_admin_mode") === "true";
+
+  const primary = role === "admin" ? adminPrimary : (
+    isAdminUser 
+      ? [...studentPrimary, { id: "admin-switch", label: "Admin Console", icon: Shield, badge: "Admin" }] 
+      : studentPrimary
+  );
   const secondary = role==="student" ? studentSecondary : [];
 
   function NavItem({ id, label, icon: Icon, badge }: { id:string; label:string; icon: React.ElementType; badge?: string }) {
     const active = currentPage===id;
     const btn = (
-      <button className={`sidebar-nav-item ${active?"active":""} ${collapsed?"justify-center":""}`} onClick={()=>{onNavigate(id);onCloseMobile?.();}}>
+      <button 
+        className={`sidebar-nav-item ${active?"active":""} ${collapsed?"justify-center":""}`} 
+        onClick={() => {
+          if (id === "admin-switch") {
+            if (onSwitchRole) onSwitchRole("admin");
+            else onNavigate("admin-dashboard");
+          } else {
+            onNavigate(id);
+          }
+          onCloseMobile?.();
+        }}
+      >
         <Icon size={16} className="flex-shrink-0"/>
         {!collapsed && <span className="truncate flex-1 text-left">{label}</span>}
         {!collapsed && badge && (
@@ -89,6 +110,24 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
         )}
       </div>
 
+      {/* Prominent Admin Switcher Banner at top of sidebar */}
+      {isAdminUser && !collapsed && (
+        <div className="px-3 pt-3 pb-1 flex-shrink-0">
+          <button
+            onClick={() => onSwitchRole?.(role === "admin" ? "student" : "admin")}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-[12px] font-semibold bg-[#EEF3E8] text-[#55624D] hover:bg-[#D9E7CD] border border-[#D9E7CD] transition-all cursor-pointer shadow-2xs"
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Shield size={14} className="text-[#55624D] flex-shrink-0" />
+              <span className="truncate">{role === "admin" ? "Admin Mode Active" : "Student View"}</span>
+            </div>
+            <span className="text-[10px] font-mono font-bold uppercase bg-white px-2 py-0.5 rounded text-[#55624D] border border-[#D9E7CD] shadow-2xs flex-shrink-0">
+              Switch
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Nav */}
       <div className="flex-1 overflow-y-auto py-3 flex flex-col gap-0.5 px-2">
         {primary.map(item=><NavItem key={item.id} {...item}/>)}
@@ -96,8 +135,8 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
         {secondary.map(item=><NavItem key={item.id} {...item}/>)}
       </div>
 
-      {/* Admin role switcher - only for admin users */}
-      {onSwitchRole && (profile.role === "admin" || role === "admin" || ["thoratpratik2323@gmail.com", "parthsatpute246@gmail.com"].includes((profile.email || "").toLowerCase()) || localStorage.getItem("doap_admin_mode") === "true") && !collapsed && (
+      {/* Admin role switcher - also at bottom */}
+      {onSwitchRole && isAdminUser && !collapsed && (
         <div className="px-3 pb-1">
           <button
             onClick={() => onSwitchRole(role === "admin" ? "student" : "admin")}

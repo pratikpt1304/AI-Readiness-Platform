@@ -20,7 +20,7 @@ import Sidebar from "./components/navigation/Sidebar";
 import TopNav from "./components/navigation/TopNav";
 import { Avatar } from "./components/ui";
 import { getUnreadNotificationCount } from "./data/userNotifications";
-import { Search, X, Command, Menu, Moon, Sun, Bell, Home, FlaskConical, Zap, Target, LogOut } from "lucide-react";
+import { Search, X, Command, Menu, Moon, Sun, Bell, Home, FlaskConical, Zap, Target, LogOut, Shield } from "lucide-react";
 
 import { auth, signOut } from "./firebase";
 import { UserProvider, useUser } from "./context/UserContext";
@@ -122,12 +122,18 @@ function AppInner() {
     return () => window.removeEventListener("doap_theme_changed", handleThemeChange);
   }, []);
 
+  const adminEmails = ["thoratpratik2323@gmail.com", "parthsatpute246@gmail.com", "admin@doap.edu", "admin@sanjivani.edu"];
+  const userEmail = (user?.email || profile.email || "").toLowerCase();
+  const isAdminUser = profile.role === "admin" || adminEmails.includes(userEmail);
+
   useEffect(() => {
-    const adminEmails = ["thoratpratik2323@gmail.com", "parthsatpute246@gmail.com"];
-    if (profile.role === "admin" || (profile.email && adminEmails.includes(profile.email.toLowerCase()))) {
+    const currentEmail = (user?.email || profile.email || "").toLowerCase();
+    const hasAdminAccess = profile.role === "admin" || adminEmails.includes(currentEmail);
+
+    if (hasAdminAccess) {
       localStorage.setItem("doap_admin_mode", "true");
       const savedView = localStorage.getItem("doap_active_view") as ("student" | "admin" | null);
-      const activeRole = savedView || profile.role || "admin";
+      const activeRole = savedView || "admin";
       setRole(activeRole);
       if (activeRole === "admin" && page === "dashboard") {
         setPage("admin-dashboard");
@@ -135,7 +141,7 @@ function AppInner() {
     } else if (profile.role) {
       setRole(profile.role);
     }
-  }, [profile.role, profile.email]);
+  }, [profile.role, profile.email, user?.email]);
 
   function handleLogin(r: "student"|"admin") {
     setRole(r);
@@ -323,6 +329,27 @@ function AppInner() {
           </div>
 
           <div className="flex items-center gap-1 sm:gap-1.5">
+            {/* Admin Switcher Button for Admins */}
+            {isAdminUser && (
+              <button
+                onClick={() => handleSwitchRole(role === "admin" ? "student" : "admin")}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all cursor-pointer shadow-xs ${
+                  role === "admin"
+                    ? "bg-[#795B58] text-white hover:bg-[#5E4441]"
+                    : "bg-[#55624D] text-white hover:bg-[#3E4A37]"
+                }`}
+                title={role === "admin" ? "Switch to Student View" : "Open Admin Console"}
+              >
+                <Shield size={13} />
+                <span className="hidden sm:inline">
+                  {role === "admin" ? "Switch to Student View" : "Open Admin Console"}
+                </span>
+                <span className="sm:hidden">
+                  {role === "admin" ? "Student" : "Admin"}
+                </span>
+              </button>
+            )}
+
             {/* Dark mode toggle */}
             <button 
               onClick={()=>setDark(v=>!v)} 

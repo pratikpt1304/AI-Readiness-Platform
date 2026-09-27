@@ -150,18 +150,11 @@ export default function LoginScreen({ onLogin }: { onLogin: (role: "student" | "
       }
 
       // Sign in flow
-      if (mode === "student") {
-        await signInWithEmailAndPassword(auth, email.trim(), pw);
-        setLoading(false);
-        onLogin("student");
-      } else if (step === "creds") {
-        await signInWithEmailAndPassword(auth, email.trim(), pw);
-        setLoading(false);
-        setStep("2fa");
-      } else {
-        setLoading(false);
-        onLogin("admin");
-      }
+      const userCred = await signInWithEmailAndPassword(auth, email.trim(), pw);
+      const adminEmails = ["thoratpratik2323@gmail.com", "parthsatpute246@gmail.com", "admin@doap.edu", "admin@sanjivani.edu"];
+      const isAdminUser = mode === "admin" || adminEmails.includes(email.trim().toLowerCase()) || adminEmails.includes((userCred.user.email || "").toLowerCase());
+      setLoading(false);
+      onLogin(isAdminUser ? "admin" : "student");
     } catch (err: any) {
       setLoading(false);
       setAuthError(getFriendlyErrorMessage(err));
