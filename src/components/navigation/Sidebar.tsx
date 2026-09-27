@@ -71,15 +71,14 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
   const sidebarContent = (
     <>
       {/* Logo */}
-      <div className={`flex items-center border-b border-[#E1E3DC] flex-shrink-0 ${collapsed?"px-2 py-3 justify-center":"px-4 py-3 gap-2.5"}`} style={{height:60}}>
+      <div className={`flex items-center border-b border-[#E1E3DC] flex-shrink-0 ${collapsed?"px-2 py-3 justify-center":"px-4 py-3"}`} style={{height:60}}>
         {collapsed ? (
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 overflow-hidden">
-            <img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" />
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
+            <img src="/logo-icon.png" alt="DOAP" className="w-6 h-6 object-contain" />
           </div>
         ) : (
-          <div className="h-8 flex items-center gap-2">
-            <img src="/logo.png" alt="DOAP" className="h-7 w-auto object-contain rounded" />
-            <span className="font-display text-[17px] text-[#191C18] tracking-tight font-bold">DOAP</span>
+          <div className="h-8 flex items-center">
+            <img src="/logo.png" alt="DOAP" className="h-7 w-auto max-w-[130px] object-contain" />
           </div>
         )}
         {/* Mobile close button */}

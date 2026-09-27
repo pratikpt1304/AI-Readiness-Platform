@@ -300,9 +300,8 @@ function AppInner() {
             </button>
 
             {/* Mobile Brand Mark */}
-            <div className="flex md:hidden items-center gap-2">
-              <img src="/logo.png" alt="DOAP" className="h-6 w-auto object-contain" />
-              <span className="font-display text-[15px] font-bold text-[#191C18]">DOAP</span>
+            <div className="flex md:hidden items-center">
+              <img src="/logo.png" alt="DOAP" className="h-6 w-auto max-w-[100px] object-contain" />
             </div>
 
             {/* Search button on tablet & desktop */}

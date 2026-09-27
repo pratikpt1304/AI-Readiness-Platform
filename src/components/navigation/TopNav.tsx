@@ -30,11 +30,8 @@ export default function TopNav({ currentPage, onNavigate, onSearch, dark=false, 
 
   return (
     <nav className="premium-topbar h-[60px] bg-[#F8FAF3]/90 backdrop-blur-md border-b border-[#E1E3DC] flex items-center px-4 gap-1 sticky top-0 z-40 flex-shrink-0">
-      <div className="flex items-center gap-2.5 mr-3 flex-shrink-0">
-        <div className="w-7 h-7 rounded-[7px] bg-black flex items-center justify-center overflow-hidden">
-          <img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" />
-        </div>
-        <span className="font-display text-[17px] text-[#191C18] hidden sm:block">DOAP</span>
+      <div className="flex items-center mr-3 flex-shrink-0">
+        <img src="/logo.png" alt="DOAP" className="h-7 w-auto max-w-[120px] object-contain" />
       </div>
 
       <div className="flex items-center gap-0.5 flex-1 overflow-hidden">
