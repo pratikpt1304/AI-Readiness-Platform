@@ -1,0 +1,130 @@
+import React from "react";
+import { Avatar, Tooltip } from "../ui";
+import { student } from "../../data/mockData";
+import { useUser } from "../../context/UserContext";
+import {
+  Home, BookOpen, FlaskConical, Target, BarChart2, Zap, Mic,
+  FileText, Building2, Award, BadgeCheck, History, Bell, Settings,
+  ChevronLeft, ChevronRight, User, Shield, Code2, Upload, LayoutDashboard,
+  X, ArrowLeftRight
+} from "lucide-react";
+
+interface SidebarProps {
+  currentPage: string; onNavigate: (page: string) => void;
+  collapsed: boolean; onToggleCollapse: () => void;
+  role?: "student"|"admin"; notifCount?: number;
+  onSwitchRole?: (role: "student"|"admin") => void;
+  mobileOpen?: boolean; onCloseMobile?: () => void;
+  dark?: boolean; onToggleDark?: () => void;
+}
+
+const studentPrimary = [
+  { id:"dashboard",   label:"Home",            icon: Home        },
+  { id:"assessments", label:"Assessments",      icon: BookOpen    },
+  { id:"challenges",  label:"Daily Challenge",  icon: Zap         },
+  { id:"practice",    label:"Practice",          icon: FlaskConical},
+  { id:"interview",   label:"Interview",         icon: Mic         },
+  { id:"coding",      label:"Coding",            icon: Code2       },
+  { id:"history",     label:"History",           icon: History     },
+];
+const studentSecondary = [
+  { id:"notifications",label:"Notifications",     icon: Bell       },
+];
+const adminPrimary = [
+  { id:"admin-dashboard",   label:"Dashboard",     icon: LayoutDashboard},
+  { id:"admin-assessments", label:"Assessments",   icon: FileText   },
+  { id:"admin-questions",   label:"Question Bank", icon: FlaskConical},
+  { id:"admin-pdf",         label:"PDF Upload",    icon: Upload     },
+  { id:"admin-students",    label:"Students",      icon: User       },
+  { id:"admin-proctoring",  label:"Proctoring",    icon: Shield     },
+  { id:"admin-interviews",  label:"Interviews",    icon: Mic        },
+  { id:"admin-coding",      label:"Coding",         icon: Code2      },
+  { id:"admin-analytics",   label:"Analytics",      icon: BarChart2  },
+];
+
+export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCollapse, role="student", notifCount=0, onSwitchRole, mobileOpen, onCloseMobile, dark=false, onToggleDark }: SidebarProps) {
+  const { profile } = useUser();
+  const primary   = role==="admin" ? adminPrimary   : studentPrimary;
+  const secondary = role==="student" ? studentSecondary : [];
+
+  function NavItem({ id, label, icon: Icon }: { id:string; label:string; icon: React.ElementType }) {
+    const active = currentPage===id;
+    const btn = (
+      <button className={`sidebar-nav-item ${active?"active":""} ${collapsed?"justify-center":""}`} onClick={()=>{onNavigate(id);onCloseMobile?.();}}>
+        <Icon size={16} className="flex-shrink-0"/>
+        {!collapsed && <span className="truncate flex-1">{label}</span>}
+        {!collapsed && id==="notifications" && notifCount>0 && (
+          <span className="bg-[#795B58] text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+            {notifCount>9?"9+":notifCount}
+          </span>
+        )}
+      </button>
+    );
+    return collapsed ? <Tooltip tip={label}>{btn}</Tooltip> : btn;
+  }
+
+  const sidebarContent = (
+    <>
+      {/* Logo */}
+      <div className={`flex items-center border-b border-[#E1E3DC] flex-shrink-0 ${collapsed?"px-3 py-4 justify-center":"px-5 py-4 gap-3"}`} style={{height:60}}>
+        <div className="w-7 h-7 rounded-[7px] bg-black flex items-center justify-center flex-shrink-0 overflow-hidden">
+          <img src="/logo.png" alt="DOAP" className="w-full h-full object-contain" />
+        </div>
+        {!collapsed && <span className="font-display text-[17px] text-[#191C18] tracking-tight">DOAP</span>}
+        {/* Mobile close button */}
+        {mobileOpen && (
+          <button onClick={onCloseMobile} className="ml-auto md:hidden p-1 rounded-lg hover:bg-[#F2F4ED]">
+            <X size={16} className="text-[#757870]"/>
+          </button>
+        )}
+      </div>
+
+      {/* Nav */}
+      <div className="flex-1 overflow-y-auto py-3 flex flex-col gap-0.5 px-2">
+        {primary.map(item=><NavItem key={item.id} {...item}/>)}
+        {secondary.length>0 && <div className="my-2 mx-1 border-t border-[#E1E3DC]"/>}
+        {secondary.map(item=><NavItem key={item.id} {...item}/>)}
+      </div>
+
+      {/* Admin role switcher - only for admin users */}
+      {onSwitchRole && (profile.role === "admin" || role === "admin" || profile.email === "thoratpratik2323@gmail.com" || localStorage.getItem("doap_admin_mode") === "true") && !collapsed && (
+        <div className="px-3 pb-1">
+          <button
+            onClick={() => onSwitchRole(role === "admin" ? "student" : "admin")}
+            className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-[12px] font-medium text-[#757870] hover:bg-[#F2F4ED] hover:text-[#191C18] transition-all cursor-pointer"
+          >
+            <ArrowLeftRight size={13}/>
+            Switch to {role === "admin" ? "Student" : "Admin"} View
+          </button>
+        </div>
+      )}
+
+      {/* Profile + Dark Mode + collapse */}
+      <div className="border-t border-[#E1E3DC] p-2 flex flex-col gap-1 flex-shrink-0">
+        <Tooltip tip={collapsed?"Expand":"Collapse"}>
+          <button className={`sidebar-nav-item ${collapsed?"justify-center":""} hidden md:flex`} onClick={onToggleCollapse}>
+            {collapsed ? <ChevronRight size={16}/> : <><ChevronLeft size={16}/><span>Collapse</span></>}
+          </button>
+        </Tooltip>
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop sidebar */}
+      <aside className={`premium-navigation hidden md:flex flex-col h-screen border-r flex-shrink-0 overflow-hidden transition-all duration-200 sticky top-0 ${
+        dark ? "bg-[#161814] border-[#2D302A]" : "bg-[#F8FAF3] border-[#E1E3DC]"
+      }`} style={{width:collapsed?60:244}}>
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile slide-over drawer */}
+      <aside className={`premium-navigation md:hidden fixed inset-y-0 left-0 z-50 flex flex-col border-r w-[280px] transition-transform duration-300 ${
+        mobileOpen?"translate-x-0":"-translate-x-full"
+      } ${dark ? "bg-[#161814] border-[#2D302A]" : "bg-[#F8FAF3] border-[#E1E3DC]"}`}>
+        {sidebarContent}
+      </aside>
+    </>
+  );
+}

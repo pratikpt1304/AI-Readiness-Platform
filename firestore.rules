@@ -1,0 +1,155 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model & Schema
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId} (Firebase Auth UID or student ID)
+    // Fields:
+    //   - uid: string (optional, <= 128 chars)
+    //   - fullName / name: string (optional, <= 100 chars)
+    //   - email: string (optional, <= 150 chars)
+    //   - college / institute: string (optional, <= 150 chars)
+    //   - phone: string (optional, <= 35 chars)
+    //   - program: string (optional, <= 100 chars)
+    //   - year: string (optional, <= 50 chars)
+    //   - batch: string (optional, <= 50 chars)
+    //   - skills: list (optional, <= 50 items)
+    //   - designation: string (optional, <= 100 chars or null)
+    //   - role: string (optional, 'student' | 'admin')
+    //   - avatar: string (optional, <= 50 chars)
+    //   - readinessScore: number (optional, 0 - 100)
+    //   - testsCompleted: number (optional, >= 0)
+    //   - questionsSolved: number (optional, >= 0)
+    //   - interviewsCompleted: number (optional, >= 0)
+    //   - streak: number (optional, >= 0)
+    //   - xp: number (optional, >= 0)
+    //   - lastActive: string (optional, <= 100 chars)
+    //   - createdAt: string (optional, <= 100 chars)
+    //   - updatedAt: string (optional, <= 100 chars)
+    //
+    // Subcollection: users/{userId}/activities
+    // Document ID: {activityId}
+    //
+    // Collection: assessments_submissions
+    // Document ID: {submissionId}
+    //
+    // Collection: questions
+    // Document ID: {questionId}
+    //
+    // Collection: assessments
+    // Document ID: {assessmentId}
+    //
+    // ===============================================================
+
+    // Helper functions for authentication and authorization
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.email != null &&
+         request.auth.token.email in ['thoratpratik2323@gmail.com', 'admin@doap.edu', 'admin@sanjivani.edu']) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function isRoleAllowed() {
+      return !('role' in request.resource.data) ||
+             request.resource.data.role == 'student' ||
+             isAdmin();
+    }
+
+    function isValidUserData(data) {
+      return (!('uid' in data) || (data.uid is string && data.uid.size() <= 128)) &&
+             (!('fullName' in data) || (data.fullName is string && data.fullName.size() <= 100)) &&
+             (!('name' in data) || (data.name is string && data.name.size() <= 100)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+             (!('college' in data) || (data.college is string && data.college.size() <= 150)) &&
+             (!('institute' in data) || (data.institute is string && data.institute.size() <= 150)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 35)) &&
+             (!('program' in data) || (data.program is string && data.program.size() <= 100)) &&
+             (!('year' in data) || (data.year is string && data.year.size() <= 50)) &&
+             (!('batch' in data) || (data.batch is string && data.batch.size() <= 50)) &&
+             (!('skills' in data) || (data.skills is list && data.skills.size() <= 50)) &&
+             (!('designation' in data) || (data.designation == null || (data.designation is string && data.designation.size() <= 100))) &&
+             (!('role' in data) || (data.role in ['student', 'admin'])) &&
+             (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 50)) &&
+             (!('readinessScore' in data) || (data.readinessScore is number && data.readinessScore >= 0 && data.readinessScore <= 100)) &&
+             (!('testsCompleted' in data) || (data.testsCompleted is number && data.testsCompleted >= 0)) &&
+             (!('questionsSolved' in data) || (data.questionsSolved is number && data.questionsSolved >= 0)) &&
+             (!('interviewsCompleted' in data) || (data.interviewsCompleted is number && data.interviewsCompleted >= 0)) &&
+             (!('streak' in data) || (data.streak is number && data.streak >= 0)) &&
+             (!('xp' in data) || (data.xp is number && data.xp >= 0)) &&
+             (!('lastActive' in data) || (data.lastActive is string && data.lastActive.size() <= 100)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 100)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 100));
+    }
+
+    // User profile documents:
+    // Admin reads all and can create/update.
+    // Document owner reads, creates, and updates their own document.
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if (isOwner(userId) || isAdmin()) && isValidUserData(request.resource.data) && isRoleAllowed();
+      allow update: if (isOwner(userId) || isAdmin()) && isValidUserData(request.resource.data) && isRoleAllowed();
+      allow delete: if isAdmin();
+
+      // Subcollection: /users/{userId}/activities/{activityId}
+      // Student activity log: Owner and Admin read, Owner and Admin create/update.
+      match /activities/{activityId} {
+        allow read: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) || isAdmin();
+        allow update: if isOwner(userId) || isAdmin();
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Top-level collection: /assessments_submissions/{submissionId}
+    // Assessment submissions: Owner and Admin read, Owner and Admin create/update.
+    match /assessments_submissions/{submissionId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && (isAdmin() || request.resource.data.userId == request.auth.uid);
+      allow update: if isAuthenticated() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    // Collection: /questions/{questionId}
+    // Question bank: Authenticated users can read, Admin can create/update/delete.
+    match /questions/{questionId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+
+      match /{subcollection=**} {
+        allow read: if isAuthenticated();
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    // Collection: /assessments/{assessmentId}
+    // Admin assessments: Authenticated users can read, Admin can create/update/delete.
+    match /assessments/{assessmentId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+
+      match /{subcollection=**} {
+        allow read: if isAuthenticated();
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    // Default deny all other collections and wildcard paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
