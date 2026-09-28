@@ -50,11 +50,7 @@ export default function Sidebar({ currentPage, onNavigate, collapsed, onToggleCo
     (user?.email && adminEmails.includes(user.email.toLowerCase().trim())) ||
     localStorage.getItem("doap_admin_mode") === "true";
 
-  const primary = role === "admin" ? adminPrimary : (
-    isAdminUser 
-      ? [...studentPrimary, { id: "admin-switch", label: "Admin Console", icon: Shield, badge: "Admin" }] 
-      : studentPrimary
-  );
+  const primary = role === "admin" ? adminPrimary : studentPrimary;
   const secondary = role==="student" ? studentSecondary : [];
 
   function NavItem({ id, label, icon: Icon, badge }: { id:string; label:string; icon: React.ElementType; badge?: string }) {
