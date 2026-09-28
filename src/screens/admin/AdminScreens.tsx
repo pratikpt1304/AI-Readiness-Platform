@@ -743,12 +743,7 @@ export interface AssessmentItem {
   };
 }
 
-const INITIAL_ASSESSMENTS: AssessmentItem[] = [
-  { id: "a1", name: "Infosys SP Assessment", type: "Company", questions: 65, duration: 120, proctored: true, status: "published", permissions: { camera: true, microphone: true, fullscreen: true, tabs: true, focus: true, confidence: true } },
-  { id: "a2", name: "Wipro NLTH Qualifier", type: "Aptitude", questions: 50, duration: 75, proctored: true, status: "published", permissions: { camera: true, microphone: false, fullscreen: true, tabs: true, focus: false, confidence: true } },
-  { id: "a3", name: "Python Fundamentals", type: "Subject", questions: 40, duration: 60, proctored: false, status: "draft", permissions: { camera: false, microphone: false, fullscreen: false, tabs: false, focus: false, confidence: true } },
-  { id: "a4", name: "DSA Deep Dive", type: "Practice", questions: 30, duration: 45, proctored: false, status: "published", permissions: { camera: false, microphone: false, fullscreen: true, tabs: false, focus: false, confidence: true } },
-];
+const INITIAL_ASSESSMENTS: AssessmentItem[] = [];
 
 export function AdminAssessments({ onNavigate }: { onNavigate: (p: string) => void }) {
   const [creating, setCreating] = useState(false);
@@ -968,47 +963,67 @@ export function AdminAssessments({ onNavigate }: { onNavigate: (p: string) => vo
       {notice && <Card className="p-3 bg-[#EEF3E8] border-[#D9E7CD] text-[#55624D] text-[13px]">{notice}</Card>}
 
       <div className="flex flex-col gap-3">
-        {items.map(a => (
-          <Card key={a.id || a.name} className="p-5 bg-white">
-            <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-xl bg-[#F2F4ED] flex items-center justify-center flex-shrink-0">
-                <FileText size={18} className="text-[#55624D]" />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <p className="font-semibold text-[#191C18]">{a.name}</p>
-                  <Badge variant={a.status === "published" ? "success" : "neutral"}>{a.status}</Badge>
-                  {a.proctored && <Badge variant="warning">Proctored</Badge>}
-                </div>
-                <p className="text-[12.5px] text-[#757870]">{a.type} · {a.questions} questions · {a.duration} min · 24h answer release</p>
-                
-                {/* Permissions tags */}
-                <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
-                  <span className="text-[11px] font-semibold text-[#92968E]">Permissions:</span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${a.permissions?.camera ? "bg-[#D9E7CD] text-[#3E4A37]" : "bg-[#F2F4ED] text-[#92968E]"}`}>
-                    Cam: {a.permissions?.camera ? "ON" : "OFF"}
-                  </span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${a.permissions?.microphone ? "bg-[#D9E7CD] text-[#3E4A37]" : "bg-[#F2F4ED] text-[#92968E]"}`}>
-                    Mic: {a.permissions?.microphone ? "ON" : "OFF"}
-                  </span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${a.permissions?.fullscreen ? "bg-[#D9E7CD] text-[#3E4A37]" : "bg-[#F2F4ED] text-[#92968E]"}`}>
-                    Fullscreen: {a.permissions?.fullscreen ? "ON" : "OFF"}
-                  </span>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${a.permissions?.confidence ? "bg-[#D9E7CD] text-[#3E4A37]" : "bg-[#F2F4ED] text-[#92968E]"}`}>
-                    Confidence: {a.permissions?.confidence ? "ON" : "OFF"}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex gap-1.5 flex-wrap justify-end">
-                <Button variant="ghost" size="sm" onClick={() => setNotice(`Previewing ${a.name} (${a.duration} mins)`)}>View</Button>
-                <Button variant="secondary" size="sm" onClick={() => openEdit(a)}>Configure</Button>
-                <Button variant="secondary" size="sm" onClick={() => handleTogglePublish(a.id)}>{a.status === "published" ? "Unpublish" : "Publish"}</Button>
-                <Button variant="destructive" size="sm" onClick={() => handleDelete(a.id)}>Delete</Button>
-              </div>
+        {items.length === 0 ? (
+          <Card className="p-12 text-center bg-white border border-[#E1E3DC] dark:border-[#2D302A]">
+            <div className="w-14 h-14 rounded-2xl bg-[#EEF3E8] dark:bg-[#20271E] flex items-center justify-center mx-auto mb-3 text-[#55624D]">
+              <FileText size={26} />
+            </div>
+            <p className="font-semibold text-[17px] text-[#191C18] dark:text-[#F4F2ED]">No Assessments in Platform</p>
+            <p className="text-[13px] text-[#757870] mt-1 max-w-md mx-auto">
+              All sample assessments have been cleared. You can manually create your exams here or automatically generate them by uploading a PDF exam paper.
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-3">
+              <Button size="sm" variant="primary" onClick={openCreate}>
+                <Plus size={14} /> + New Assessment
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => onNavigate("admin-pdf")}>
+                Upload PDF Exam
+              </Button>
             </div>
           </Card>
-        ))}
+        ) : (
+          items.map(a => (
+            <Card key={a.id || a.name} className="p-5 bg-white">
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-[#F2F4ED] flex items-center justify-center flex-shrink-0">
+                  <FileText size={18} className="text-[#55624D]" />
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <p className="font-semibold text-[#191C18]">{a.name}</p>
+                    <Badge variant={a.status === "published" ? "success" : "neutral"}>{a.status}</Badge>
+                    {a.proctored && <Badge variant="warning">Proctored</Badge>}
+                  </div>
+                  <p className="text-[12.5px] text-[#757870]">{a.type} · {a.questions} questions · {a.duration} min · 24h answer release</p>
+                  
+                  {/* Permissions tags */}
+                  <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
+                    <span className="text-[11px] font-semibold text-[#92968E]">Permissions:</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${a.permissions?.camera ? "bg-[#D9E7CD] text-[#3E4A37]" : "bg-[#F2F4ED] text-[#92968E]"}`}>
+                      Cam: {a.permissions?.camera ? "ON" : "OFF"}
+                    </span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${a.permissions?.microphone ? "bg-[#D9E7CD] text-[#3E4A37]" : "bg-[#F2F4ED] text-[#92968E]"}`}>
+                      Mic: {a.permissions?.microphone ? "ON" : "OFF"}
+                    </span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${a.permissions?.fullscreen ? "bg-[#D9E7CD] text-[#3E4A37]" : "bg-[#F2F4ED] text-[#92968E]"}`}>
+                      Fullscreen: {a.permissions?.fullscreen ? "ON" : "OFF"}
+                    </span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${a.permissions?.confidence ? "bg-[#D9E7CD] text-[#3E4A37]" : "bg-[#F2F4ED] text-[#92968E]"}`}>
+                      Confidence: {a.permissions?.confidence ? "ON" : "OFF"}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex gap-1.5 flex-wrap justify-end">
+                  <Button variant="ghost" size="sm" onClick={() => setNotice(`Previewing ${a.name} (${a.duration} mins)`)}>View</Button>
+                  <Button variant="secondary" size="sm" onClick={() => openEdit(a)}>Configure</Button>
+                  <Button variant="secondary" size="sm" onClick={() => handleTogglePublish(a.id)}>{a.status === "published" ? "Unpublish" : "Publish"}</Button>
+                  <Button variant="destructive" size="sm" onClick={() => handleDelete(a.id)}>Delete</Button>
+                </div>
+              </div>
+            </Card>
+          ))
+        )}
       </div>
     </div>
   );

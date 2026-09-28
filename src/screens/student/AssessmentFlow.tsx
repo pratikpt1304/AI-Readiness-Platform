@@ -8,16 +8,7 @@ import { reportProctoringAlert } from "../../services/proctoringSyncService";
 type Confidence = "Sure Answer" | "Educated Guess" | "Pure Guess";
 type Stage = "list" | "exam" | "submitted" | "report";
 
-const DEFAULT_QUESTIONS: AssessmentQuestion[] = [
-  { id: "q1", text:"What is the average time complexity of lookup in a hash table?", options:["O(1)","O(log n)","O(n)","O(n²)"], correct:0 },
-  { id: "q2", text:"Which SQL clause filters aggregated groups?", options:["WHERE","HAVING","ORDER BY","DISTINCT"], correct:1 },
-  { id: "q3", text:"In a BST, in-order traversal returns values in which order?", options:["Random","Level order","Ascending","Descending only"], correct:2 },
-  { id: "q4", text:"Which principle hides internal implementation details?", options:["Inheritance","Encapsulation","Overloading","Recursion"], correct:1 },
-  { id: "q5", text:"What data structure uses FIFO ordering?", options:["Stack","Queue","Tree","Graph"], correct:1 },
-  { id: "q6", text:"Which sorting algorithm has the best average-case time complexity?", options:["Bubble Sort","Merge Sort","Selection Sort","Insertion Sort"], correct:1 },
-  { id: "q7", text:"What is the purpose of normalization in databases?", options:["Speed up queries","Reduce redundancy","Add more tables","Increase storage"], correct:1 },
-  { id: "q8", text:"Which protocol is used for secure web communication?", options:["HTTP","FTP","HTTPS","SMTP"], correct:2 },
-];
+const DEFAULT_QUESTIONS: AssessmentQuestion[] = [];
 
 const confidenceOptions: Confidence[] = ["Sure Answer","Educated Guess","Pure Guess"];
 const CONFIDENCE_COLORS: Record<Confidence, string> = {
@@ -46,7 +37,7 @@ export default function AssessmentFlow() {
   useEffect(() => {
     const unsubscribe = subscribeAssessments((list) => {
       const published = list.filter(a => a.status === "published");
-      setAssessmentsList(published.length > 0 ? published : list);
+      setAssessmentsList(published);
     });
     return () => unsubscribe();
   }, []);
@@ -115,14 +106,18 @@ export default function AssessmentFlow() {
   const formatTime = (s: number) => `${Math.floor(s/60).toString().padStart(2,"0")}:${(s%60).toString().padStart(2,"0")}`;
 
   function startExam(assessment: AssessmentItem) {
-    setActiveAssessment(assessment);
     const qList = (assessment.questionsList && assessment.questionsList.length > 0) 
       ? assessment.questionsList 
-      : DEFAULT_QUESTIONS;
+      : [];
+    if (qList.length === 0) {
+      alert("This assessment has no questions uploaded yet. Your administrator will publish questions shortly.");
+      return;
+    }
+    setActiveAssessment(assessment);
     setCurrentQuestions(qList);
     setAnswers(qList.map(() => ({ answer: null, confidence: null })));
     setIndex(0);
-    setTimer(assessment.duration * 60);
+    setTimer((assessment.duration || 30) * 60);
     setViolations(0);
     setProctorWarning(null);
     setSubmittedAt(null);
@@ -221,52 +216,64 @@ export default function AssessmentFlow() {
           <span className="text-[12px] text-[#757870]">Synced with College Portal</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {assessmentsList.map(a => (
-            <Card key={a.id} className="p-5 flex flex-col justify-between bg-white hover:border-[#55624D] transition-all shadow-xs group">
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <Badge variant="neutral">{a.type || "Benchmark"}</Badge>
-                  {a.proctored ? (
-                    <span className="flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                      <Shield size={11} /> Proctored
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-[#92968E]">Open Practice</span>
+        {assessmentsList.length === 0 ? (
+          <Card className="p-8 text-center bg-white border border-[#E1E3DC] rounded-2xl">
+            <div className="w-12 h-12 rounded-xl bg-[#F4F6EF] text-[#55624D] flex items-center justify-center mx-auto mb-3">
+              <Clock3 size={24} />
+            </div>
+            <h3 className="font-semibold text-[16px] text-[#191C18]">No Live Assessments Scheduled</h3>
+            <p className="text-[13px] text-[#757870] mt-1 max-w-md mx-auto">
+              Your college placement cell or instructor has not scheduled any live assessments at the moment. Assessments will appear here once published.
+            </p>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {assessmentsList.map(a => (
+              <Card key={a.id} className="p-5 flex flex-col justify-between bg-white hover:border-[#55624D] transition-all shadow-xs group">
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <Badge variant="neutral">{a.type || "Benchmark"}</Badge>
+                    {a.proctored ? (
+                      <span className="flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                        <Shield size={11} /> Proctored
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-[#92968E]">Open Practice</span>
+                    )}
+                  </div>
+
+                  <h3 className="font-semibold text-[16px] text-[#191C18] group-hover:text-[#55624D] transition-colors">
+                    {a.name}
+                  </h3>
+                  <p className="text-[12.5px] text-[#757870] mt-1.5">
+                    {a.questionsList?.length || a.questions} Questions · {a.duration} mins · Confidence Tagging
+                  </p>
+
+                  {a.proctored && (
+                    <div className="flex items-center gap-1.5 mt-3 flex-wrap">
+                      {a.permissions?.fullscreen && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#EEF3E8] text-[#55624D] font-medium">Fullscreen</span>
+                      )}
+                      {a.permissions?.tabs && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#EEF3E8] text-[#55624D] font-medium">Tab Lock</span>
+                      )}
+                      {a.permissions?.camera && (
+                        <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#EEF3E8] text-[#55624D] font-medium">Webcam</span>
+                      )}
+                    </div>
                   )}
                 </div>
 
-                <h3 className="font-semibold text-[16px] text-[#191C18] group-hover:text-[#55624D] transition-colors">
-                  {a.name}
-                </h3>
-                <p className="text-[12.5px] text-[#757870] mt-1.5">
-                  {a.questionsList?.length || a.questions} Questions · {a.duration} mins · Confidence Tagging
-                </p>
-
-                {a.proctored && (
-                  <div className="flex items-center gap-1.5 mt-3 flex-wrap">
-                    {a.permissions?.fullscreen && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#EEF3E8] text-[#55624D] font-medium">Fullscreen</span>
-                    )}
-                    {a.permissions?.tabs && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#EEF3E8] text-[#55624D] font-medium">Tab Lock</span>
-                    )}
-                    {a.permissions?.camera && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#EEF3E8] text-[#55624D] font-medium">Webcam</span>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <div className="mt-5 pt-4 border-t border-[#E1E3DC] flex items-center justify-between">
-                <span className="text-[12px] font-medium text-[#55624D]">24h Review Window</span>
-                <Button variant="primary" size="sm" onClick={() => startExam(a)}>
-                  Start Exam
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
+                <div className="mt-5 pt-4 border-t border-[#E1E3DC] flex items-center justify-between">
+                  <span className="text-[12px] font-medium text-[#55624D]">24h Review Window</span>
+                  <Button variant="primary" size="sm" onClick={() => startExam(a)}>
+                    Start Exam
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Completed Assessments Roster */}

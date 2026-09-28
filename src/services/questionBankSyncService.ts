@@ -20,122 +20,21 @@ export interface QuestionItem {
   createdAt?: string;
 }
 
-export const INITIAL_CURATED_QUESTIONS: QuestionItem[] = [
-  {
-    id: "Q-DSA-101",
-    subject: "DSA",
-    topic: "Arrays & Two Pointers",
-    difficulty: "Easy",
-    question: "What is the time complexity to find the maximum element in an unsorted array of size N?",
-    options: ["O(1)", "O(log N)", "O(N)", "O(N log N)"],
-    answer: "O(N)",
-    explanation: "You must inspect every element at least once to determine the maximum value."
-  },
-  {
-    id: "Q-DSA-102",
-    subject: "DSA",
-    topic: "Hash Maps",
-    difficulty: "Medium",
-    question: "Which collision resolution technique stores all colliding elements in a linked list at the same bucket index?",
-    options: ["Linear Probing", "Quadratic Probing", "Separate Chaining", "Double Hashing"],
-    answer: "Separate Chaining",
-    explanation: "Separate chaining handles collisions by creating a linked list (or tree) of colliding entries at the bucket."
-  },
-  {
-    id: "Q-DSA-103",
-    subject: "DSA",
-    topic: "Dynamic Programming",
-    difficulty: "Hard",
-    question: "What is the time complexity of solving the 0/1 Knapsack problem with N items and capacity W using DP?",
-    options: ["O(2^N)", "O(N * W)", "O(N + W)", "O(W^2)"],
-    answer: "O(N * W)",
-    explanation: "The 2D table has dimensions (N+1) x (W+1), taking pseudo-polynomial time O(N*W)."
-  },
-  {
-    id: "Q-DBMS-201",
-    subject: "DBMS",
-    topic: "Indexing & B-Trees",
-    difficulty: "Medium",
-    question: "Why are B+ trees preferred over B-trees for relational database indexes?",
-    options: [
-      "B+ trees require less memory for keys",
-      "All leaf nodes are linked in a sequence facilitating fast range scans",
-      "B+ trees have smaller tree height always",
-      "B-trees cannot store string keys"
-    ],
-    answer: "All leaf nodes are linked in a sequence facilitating fast range scans",
-    explanation: "B+ tree leaves form a doubly linked list, enabling O(log N) entry lookup followed by sequential leaf traversal for range queries."
-  },
-  {
-    id: "Q-DBMS-202",
-    subject: "DBMS",
-    topic: "ACID Properties",
-    difficulty: "Easy",
-    question: "Which ACID property guarantees that all operations within a transaction are completed or none are?",
-    options: ["Atomicity", "Consistency", "Isolation", "Durability"],
-    answer: "Atomicity",
-    explanation: "Atomicity is the 'all-or-nothing' property of database transactions."
-  },
-  {
-    id: "Q-OS-301",
-    subject: "OS",
-    topic: "Synchronization",
-    difficulty: "Medium",
-    question: "Which condition is NOT one of the Coffman conditions required for a deadlock?",
-    options: ["Mutual Exclusion", "Hold and Wait", "Preemption allowed", "Circular Wait"],
-    answer: "Preemption allowed",
-    explanation: "The condition is 'No Preemption'. If resources can be preempted, deadlock cannot occur."
-  },
-  {
-    id: "Q-OS-302",
-    subject: "OS",
-    topic: "Virtual Memory",
-    difficulty: "Easy",
-    question: "What is Belady's Anomaly in operating systems page replacement?",
-    options: [
-      "Page fault rate decreases with more page frames",
-      "Page fault rate increases with more page frames under FIFO",
-      "Thrashing happens only on dual-core CPUs",
-      "LRU replacement produces deadlocks"
-    ],
-    answer: "Page fault rate increases with more page frames under FIFO",
-    explanation: "Belady's anomaly shows that under FIFO, increasing physical frame allocation can paradoxically increase the number of page faults."
-  },
-  {
-    id: "Q-OOPS-401",
-    subject: "OOPS",
-    topic: "Polymorphism",
-    difficulty: "Easy",
-    question: "Which type of polymorphism is achieved through method overloading at compile time?",
-    options: ["Dynamic Polymorphism", "Static Polymorphism", "Runtime Polymorphism", "Virtual Polymorphism"],
-    answer: "Static Polymorphism",
-    explanation: "Method overloading is resolved by compiler signature matching at compile time."
-  },
-  {
-    id: "Q-NET-501",
-    subject: "Networks",
-    topic: "TCP/IP Protocol",
-    difficulty: "Medium",
-    question: "What is the three-way handshake sequence used to initiate a TCP connection?",
-    options: ["ACK -> SYN -> SYN-ACK", "SYN -> SYN-ACK -> ACK", "SYN -> ACK -> DATA", "FIN -> ACK -> FIN-ACK"],
-    answer: "SYN -> SYN-ACK -> ACK",
-    explanation: "Client sends SYN, Server replies with SYN-ACK, and Client completes connection with ACK."
-  }
-];
+export const INITIAL_CURATED_QUESTIONS: QuestionItem[] = [];
 
-const LOCAL_STORAGE_KEY = "doap_question_bank_v2";
+const LOCAL_STORAGE_KEY = "doap_question_bank_v3";
 
 export function getCachedQuestions(): QuestionItem[] {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed)) return parsed;
     }
   } catch (e) {
     console.warn("Failed reading cached questions:", e);
   }
-  return INITIAL_CURATED_QUESTIONS;
+  return [];
 }
 
 export function cacheQuestions(items: QuestionItem[]) {

@@ -311,11 +311,7 @@ export function PdfAssessment() {
 export function AdminCoding() {
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [problems, setProblems] = useState([
-    { id: "p1", title: "Two Sum", difficulty: "Easy", languages: "4", submissions: "1,248", acceptance: "68%" },
-    { id: "p2", title: "LRU Cache", difficulty: "Medium", languages: "3", submissions: "684", acceptance: "42%" },
-    { id: "p3", title: "Median of Two Sorted Arrays", difficulty: "Hard", languages: "4", submissions: "329", acceptance: "21%" }
-  ]);
+  const [problems, setProblems] = useState<Array<{ id: string; title: string; difficulty: string; languages: string; submissions: string; acceptance: string }>>([]);
   const [newProblemTitle, setNewProblemTitle] = useState("Valid Parentheses");
   const [newDifficulty, setNewDifficulty] = useState("Easy");
 
@@ -411,28 +407,43 @@ export function AdminCoding() {
               </tr>
             </thead>
             <tbody>
-              {problems.map(p => (
-                <tr key={p.id}>
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <Code2 size={15} className="text-[#55624D]" />
-                      <span className="font-semibold text-[#191C18]">{p.title}</span>
+              {problems.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="text-center py-12 text-[#757870]">
+                    <div className="flex flex-col items-center justify-center gap-2">
+                      <Code2 size={28} className="text-[#92968E]" />
+                      <p className="font-medium text-[#191C18]">No Coding Challenges Added Yet</p>
+                      <p className="text-[12px] text-[#92968E] max-w-sm">Create and upload custom programming problems, test cases, and starter templates manually.</p>
+                      <Button variant="primary" size="sm" onClick={() => setEditing(true)} className="mt-2">
+                        + Add First Problem
+                      </Button>
                     </div>
                   </td>
-                  <td>
-                    <Badge variant={p.difficulty === "Easy" ? "success" : p.difficulty === "Medium" ? "warning" : "error"}>
-                      {p.difficulty}
-                    </Badge>
-                  </td>
-                  <td>{p.languages}</td>
-                  <td>{p.submissions}</td>
-                  <td>{p.acceptance}</td>
-                  <td className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleDeleteProblem(p.id)} className="text-red-600">Delete</Button>
-                  </td>
                 </tr>
-              ))}
+              ) : (
+                problems.map(p => (
+                  <tr key={p.id}>
+                    <td>
+                      <div className="flex items-center gap-2">
+                        <Code2 size={15} className="text-[#55624D]" />
+                        <span className="font-semibold text-[#191C18]">{p.title}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <Badge variant={p.difficulty === "Easy" ? "success" : p.difficulty === "Medium" ? "warning" : "error"}>
+                        {p.difficulty}
+                      </Badge>
+                    </td>
+                    <td>{p.languages}</td>
+                    <td>{p.submissions}</td>
+                    <td>{p.acceptance}</td>
+                    <td className="text-right">
+                      <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit</Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleDeleteProblem(p.id)} className="text-red-600">Delete</Button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -626,9 +637,9 @@ export function AdminInterviews() {
       <PageTitle title="AI Interview Oversight" subtitle="Monitor active AI interview rounds and evaluation quality." />
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: "Active Interviews", val: "18" },
-          { label: "Completed This Week", val: "326" },
-          { label: "Average Candidate Score", val: "76%" }
+          { label: "Active Interviews", val: "0" },
+          { label: "Completed This Week", val: "0" },
+          { label: "Average Candidate Score", val: "—" }
         ].map(s => (
           <Card className="p-4" key={s.label}>
             <p className="text-[11px] text-[#92968E] uppercase tracking-wide">{s.label}</p>
