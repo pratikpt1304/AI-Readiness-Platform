@@ -158,8 +158,17 @@ textarea {
   font-size: 13px; line-height: 1.7; color: #E1E3DC;
 }
 
-@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-.page-enter { animation: fadeIn .32s cubic-bezier(.22,.8,.3,1) forwards; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.page-enter { animation: fadeIn .2s ease-out; }
+
+.modal-surface {
+  background-color: #FFFFFF !important;
+  color: #191C18;
+}
+.dark .modal-surface {
+  background-color: #1A1C18 !important;
+  color: #F4F2ED;
+}
 
 @keyframes slideInRight { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
 .slide-in-right { animation: slideInRight .2s cubic-bezier(.4,0,.2,1) forwards; }

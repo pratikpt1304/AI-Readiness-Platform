@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Card, Badge, Button, ScoreRing, Progress, SectionHeader, Avatar, Toggle, EmptyState } from "../../components/ui";
 import { student, courses, companies, certificates, achievements, interviewHistory, challenges, leaderboard, readinessBreakdown, subjectPerformance, performanceTrend } from "../../data/mockData";
 import { Building2, Download, ExternalLink, Award, Mic, Flame, Zap, Target, CheckCircle2, BookOpen, Bell, ChevronRight, CheckCheck, TrendingUp, Clock, Settings as SettingsIcon, Monitor, Layout, Moon, Sun, Laptop, Shield, Eye, EyeOff, Globe, User, Trash2, KeyRound, Lock, AlertCircle, X } from "lucide-react";
@@ -484,17 +485,23 @@ export function ChangePasswordModal({
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-[#E1E3DC] overflow-hidden">
+  return createPortal(
+    <div 
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      onClick={onClose}
+    >
+      <div 
+        className="modal-surface relative w-full max-w-md bg-white dark:bg-[#1A1C18] rounded-2xl shadow-2xl border border-[#E1E3DC] dark:border-[#2D302A] overflow-hidden"
+        onClick={e => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] bg-[#F8FAF3]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] dark:border-[#2D302A] bg-[#F8FAF3] dark:bg-[#1E211B]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#EEF3E8] border border-[#D9E7CD] flex items-center justify-center text-[#55624D]">
+            <div className="w-9 h-9 rounded-lg bg-[#EEF3E8] dark:bg-[#20271E] border border-[#D9E7CD] dark:border-[#2D3929] flex items-center justify-center text-[#55624D]">
               <KeyRound size={18} />
             </div>
             <div>
-              <h2 className="font-semibold text-[16px] text-[#191C18]">Change Password</h2>
+              <h2 className="font-semibold text-[16px] text-[#191C18] dark:text-[#F4F2ED]">Change Password</h2>
               <p className="text-[11.5px] text-[#757870]">{userEmail || "Account Security"}</p>
             </div>
           </div>
@@ -507,7 +514,7 @@ export function ChangePasswordModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4">
+        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-4 bg-white dark:bg-[#1A1C18]">
           {error && (
             <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[12.5px] flex items-start gap-2">
               <AlertCircle size={16} className="mt-0.5 flex-shrink-0" />
@@ -516,7 +523,7 @@ export function ChangePasswordModal({
           )}
 
           {success && (
-            <div className="p-3 rounded-lg bg-[#EEF3E8] border border-[#D9E7CD] text-[#55624D] text-[12.5px] flex items-start gap-2">
+            <div className="p-3 rounded-lg bg-[#EEF3E8] dark:bg-[#20271E] border border-[#D9E7CD] dark:border-[#2D3929] text-[#55624D] text-[12.5px] flex items-start gap-2">
               <CheckCircle2 size={16} className="mt-0.5 flex-shrink-0" />
               <span>{success}</span>
             </div>
@@ -535,7 +542,7 @@ export function ChangePasswordModal({
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Enter current password"
-                className="w-full pl-3 pr-10 py-2 border border-[#E1E3DC] rounded-lg text-[13.5px] outline-none focus:border-[#55624D]"
+                className="w-full pl-3 pr-10 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13.5px] outline-none focus:border-[#55624D] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
               />
               <button
                 type="button"
@@ -562,7 +569,7 @@ export function ChangePasswordModal({
                 placeholder="Minimum 6 characters"
                 required
                 minLength={6}
-                className="w-full pl-3 pr-10 py-2 border border-[#E1E3DC] rounded-lg text-[13.5px] outline-none focus:border-[#55624D]"
+                className="w-full pl-3 pr-10 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13.5px] outline-none focus:border-[#55624D] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
               />
               <button
                 type="button"
@@ -589,7 +596,7 @@ export function ChangePasswordModal({
                 placeholder="Re-type new password"
                 required
                 minLength={6}
-                className="w-full pl-3 pr-10 py-2 border border-[#E1E3DC] rounded-lg text-[13.5px] outline-none focus:border-[#55624D]"
+                className="w-full pl-3 pr-10 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13.5px] outline-none focus:border-[#55624D] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
               />
               <button
                 type="button"
@@ -613,7 +620,7 @@ export function ChangePasswordModal({
             </button>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E1E3DC]">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E1E3DC] dark:border-[#2D302A]">
             <Button type="button" variant="secondary" size="sm" onClick={onClose}>
               Cancel
             </Button>
@@ -623,7 +630,8 @@ export function ChangePasswordModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

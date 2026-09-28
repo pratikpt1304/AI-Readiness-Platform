@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import { 
   AlertTriangle, Camera, CheckCircle2, Code2, FileUp, Mic, Monitor, 
   Pencil, Plus, Trash2, Upload, Users, X, FileText, Check, ShieldCheck
@@ -519,13 +520,13 @@ export function ProctoringMonitor() {
       </Card>
 
       {/* Flyout detailed candidate inspection */}
-      {selected && (
-        <div className="fixed inset-0 z-50 bg-[#191C18]/40 backdrop-blur-xs flex justify-end" onClick={() => setSelected(null)}>
-          <Card className="w-full max-w-lg h-full rounded-none p-6 overflow-y-auto bg-white flex flex-col justify-between" onClick={e => e.stopPropagation()}>
+      {selected && createPortal(
+        <div className="fixed inset-0 z-[9999] bg-[#191C18]/60 backdrop-blur-sm flex justify-end animate-fade-in" onClick={() => setSelected(null)}>
+          <Card className="modal-surface w-full max-w-lg h-full rounded-none p-6 overflow-y-auto bg-white dark:bg-[#1A1C18] border-l border-[#E1E3DC] dark:border-[#2D302A] flex flex-col justify-between shadow-2xl" onClick={e => e.stopPropagation()}>
             <div>
               <div className="flex justify-between items-start">
                 <div>
-                  <div className="font-display text-[22px] text-[#191C18]">{selected.name}</div>
+                  <div className="font-display text-[22px] text-[#191C18] dark:text-[#F4F2ED]">{selected.name}</div>
                   <p className="text-[12.5px] text-[#757870]">{selected.assessment} · 38 min elapsed</p>
                 </div>
                 <Button variant="ghost" size="icon" onClick={() => setSelected(null)}>
@@ -551,7 +552,7 @@ export function ProctoringMonitor() {
               </div>
 
               {/* Alerts timeline */}
-              <div className="font-semibold text-[14px] text-[#191C18] mt-6">Incident & Activity Log</div>
+              <div className="font-semibold text-[14px] text-[#191C18] dark:text-[#F4F2ED] mt-6">Incident & Activity Log</div>
               <div className="mt-3 space-y-2">
                 {[
                   { time: "14:41:55", event: "Fullscreen window exited", alert: true },
@@ -559,10 +560,10 @@ export function ProctoringMonitor() {
                   { time: "14:32:07", event: "Facial identity re-verification passed", alert: false },
                   { time: "14:05:00", event: "Exam session started", alert: false }
                 ].map((e, idx) => (
-                  <div className="flex items-center gap-3 p-2 bg-[#F8FAF3] rounded-lg text-[12px]" key={idx}>
+                  <div className="flex items-center gap-3 p-2 bg-[#F8FAF3] dark:bg-[#20231D] rounded-lg text-[12px]" key={idx}>
                     {e.alert ? <AlertTriangle size={14} className="text-[#795B58] flex-shrink-0" /> : <CheckCircle2 size={14} className="text-[#55624D] flex-shrink-0" />}
                     <span className="font-mono text-[#92968E]">{e.time}</span>
-                    <span className="text-[#191C18] flex-1">{e.event}</span>
+                    <span className="text-[#191C18] dark:text-[#F4F2ED] flex-1">{e.event}</span>
                   </div>
                 ))}
               </div>
@@ -579,7 +580,7 @@ export function ProctoringMonitor() {
               )}
             </div>
 
-            <div className="flex gap-2 pt-6 border-t border-[#E1E3DC] mt-6">
+            <div className="flex gap-2 pt-6 border-t border-[#E1E3DC] dark:border-[#2D302A] mt-6">
               <Button variant="secondary" className="flex-1" onClick={() => setWarningSent(true)}>
                 Dispatch Warning
               </Button>
@@ -588,7 +589,8 @@ export function ProctoringMonitor() {
               </Button>
             </div>
           </Card>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

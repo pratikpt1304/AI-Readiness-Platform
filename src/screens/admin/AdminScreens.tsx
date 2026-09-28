@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Card, Badge, Button, SectionHeader, Avatar, Progress, Toggle, Input } from "../../components/ui";
 import { adminStudents } from "../../data/mockData";
 import { db, collection, getDocs, doc, setDoc, onSnapshot, updateDoc } from "../../firebase";
@@ -47,16 +48,22 @@ export function StudentDetailModal({
 }) {
   if (!student) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center animate-fade-in">
-      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-[#E1E3DC] overflow-hidden flex flex-col max-h-[88vh] my-auto">
+  return createPortal(
+    <div 
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-black/70 backdrop-blur-md p-4 flex items-center justify-center animate-fade-in"
+      onClick={onClose}
+    >
+      <div 
+        className="modal-surface relative w-full max-w-lg rounded-2xl shadow-2xl border border-[#E1E3DC] dark:border-[#2D302A] overflow-hidden flex flex-col max-h-[88vh] my-auto bg-white dark:bg-[#1A1C18]"
+        onClick={e => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] bg-[#F8FAF3] flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] dark:border-[#2D302A] bg-[#F8FAF3] dark:bg-[#1E211B] flex-shrink-0">
           <div className="flex items-center gap-3">
             <Avatar initials={student.avatar || "ST"} size="lg" />
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-semibold text-[17px] text-[#191C18]">{student.name}</h2>
+                <h2 className="font-semibold text-[17px] text-[#191C18] dark:text-[#F4F2ED]">{student.name}</h2>
                 <Badge variant={student.status === "active" ? "success" : "neutral"}>
                   {student.status || "active"}
                 </Badge>
@@ -73,52 +80,52 @@ export function StudentDetailModal({
         </div>
 
         {/* Content */}
-        <div className="p-6 flex flex-col gap-4 overflow-y-auto flex-1">
+        <div className="p-6 flex flex-col gap-4 overflow-y-auto flex-1 bg-white dark:bg-[#1A1C18]">
           {/* Key metrics grid */}
           <div className="grid grid-cols-3 gap-3">
-            <div className="p-3 rounded-xl bg-[#EEF3E8] border border-[#D9E7CD] text-center">
+            <div className="p-3 rounded-xl bg-[#EEF3E8] dark:bg-[#20271E] border border-[#D9E7CD] dark:border-[#2D3929] text-center">
               <p className="text-[10.5px] uppercase font-semibold text-[#757870]">Readiness</p>
               <p className="text-[22px] font-bold text-[#55624D]">{student.readiness}%</p>
             </div>
-            <div className="p-3 rounded-xl bg-[#F4F6EF] border border-[#E1E3DC] text-center">
+            <div className="p-3 rounded-xl bg-[#F4F6EF] dark:bg-[#252822] border border-[#E1E3DC] dark:border-[#2D302A] text-center">
               <p className="text-[10.5px] uppercase font-semibold text-[#757870]">Assessments</p>
-              <p className="text-[22px] font-bold text-[#191C18]">{student.assessments}</p>
+              <p className="text-[22px] font-bold text-[#191C18] dark:text-[#F4F2ED]">{student.assessments}</p>
             </div>
-            <div className="p-3 rounded-xl bg-[#F4F6EF] border border-[#E1E3DC] text-center">
+            <div className="p-3 rounded-xl bg-[#F4F6EF] dark:bg-[#252822] border border-[#E1E3DC] dark:border-[#2D302A] text-center">
               <p className="text-[10.5px] uppercase font-semibold text-[#757870]">Integrity</p>
               <p className="text-[22px] font-bold text-[#55624D]">{student.alerts === 0 ? "Clean" : `${student.alerts} Alerts`}</p>
             </div>
           </div>
 
           {/* Academic & Contact Info */}
-          <div className="flex flex-col gap-2.5 p-4 rounded-xl bg-[#F8FAF3] border border-[#E1E3DC] text-[13px]">
-            <div className="flex items-center justify-between py-1 border-b border-[#E1E3DC]/60">
+          <div className="flex flex-col gap-2.5 p-4 rounded-xl bg-[#F8FAF3] dark:bg-[#20231D] border border-[#E1E3DC] dark:border-[#2D302A] text-[13px]">
+            <div className="flex items-center justify-between py-1 border-b border-[#E1E3DC]/60 dark:border-[#2D302A]">
               <span className="text-[#757870] flex items-center gap-1.5"><GraduationCap size={14}/> Program</span>
-              <span className="font-medium text-[#191C18]">{student.program || "Computer Science"}</span>
+              <span className="font-medium text-[#191C18] dark:text-[#F4F2ED]">{student.program || "Computer Science"}</span>
             </div>
-            <div className="flex items-center justify-between py-1 border-b border-[#E1E3DC]/60">
+            <div className="flex items-center justify-between py-1 border-b border-[#E1E3DC]/60 dark:border-[#2D302A]">
               <span className="text-[#757870] flex items-center gap-1.5"><Shield size={14}/> College</span>
-              <span className="font-medium text-[#191C18]">{student.college || "Sanjivani College of Engineering"}</span>
+              <span className="font-medium text-[#191C18] dark:text-[#F4F2ED]">{student.college || "Sanjivani College of Engineering"}</span>
             </div>
-            <div className="flex items-center justify-between py-1 border-b border-[#E1E3DC]/60">
+            <div className="flex items-center justify-between py-1 border-b border-[#E1E3DC]/60 dark:border-[#2D302A]">
               <span className="text-[#757870] flex items-center gap-1.5"><Mail size={14}/> Email</span>
-              <span className="font-medium text-[#191C18]">{student.email || "N/A"}</span>
+              <span className="font-medium text-[#191C18] dark:text-[#F4F2ED]">{student.email || "N/A"}</span>
             </div>
-            <div className="flex items-center justify-between py-1 border-b border-[#E1E3DC]/60">
+            <div className="flex items-center justify-between py-1 border-b border-[#E1E3DC]/60 dark:border-[#2D302A]">
               <span className="text-[#757870] flex items-center gap-1.5"><Phone size={14}/> Phone</span>
-              <span className="font-medium text-[#191C18]">{student.phone || "N/A"}</span>
+              <span className="font-medium text-[#191C18] dark:text-[#F4F2ED]">{student.phone || "N/A"}</span>
             </div>
             <div className="flex items-center justify-between py-1">
               <span className="text-[#757870]">Academic Batch</span>
-              <span className="font-medium text-[#191C18]">{student.batch || "2024-2025"}</span>
+              <span className="font-medium text-[#191C18] dark:text-[#F4F2ED]">{student.batch || "2024-2025"}</span>
             </div>
           </div>
 
           {/* Placement Status */}
-          <div className="p-3.5 rounded-xl border border-[#D9E7CD] bg-[#EEF3E8] flex items-center justify-between">
+          <div className="p-3.5 rounded-xl border border-[#D9E7CD] dark:border-[#2D3929] bg-[#EEF3E8] dark:bg-[#20271E] flex items-center justify-between">
             <div>
               <p className="text-[11px] font-semibold text-[#55624D] uppercase tracking-wider">Placement Status</p>
-              <p className="text-[14px] font-semibold text-[#191C18] mt-0.5">
+              <p className="text-[14px] font-semibold text-[#191C18] dark:text-[#F4F2ED] mt-0.5">
                 {student.readiness >= 80 ? "Placement Ready · High Priority" : student.readiness >= 60 ? "Proficient · Core Skills Clear" : "Developing · Practice Needed"}
               </p>
             </div>
@@ -129,7 +136,7 @@ export function StudentDetailModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 px-6 py-3.5 bg-[#F8FAF3] border-t border-[#E1E3DC]">
+        <div className="flex items-center justify-end gap-2.5 px-6 py-3.5 bg-[#F8FAF3] dark:bg-[#1E211B] border-t border-[#E1E3DC] dark:border-[#2D302A]">
           <Button variant="secondary" size="sm" onClick={onClose}>
             Close
           </Button>
@@ -156,7 +163,8 @@ export function StudentDetailModal({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -232,12 +240,18 @@ export function AddStudentModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center animate-fade-in">
-      <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-[#E1E3DC] overflow-hidden flex flex-col max-h-[88vh] my-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] bg-[#F8FAF3] flex-shrink-0">
+  return createPortal(
+    <div 
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-black/70 backdrop-blur-md p-4 flex items-center justify-center animate-fade-in"
+      onClick={onClose}
+    >
+      <div 
+        className="modal-surface relative w-full max-w-lg rounded-2xl shadow-2xl border border-[#E1E3DC] dark:border-[#2D302A] overflow-hidden flex flex-col max-h-[88vh] my-auto bg-white dark:bg-[#1A1C18]"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] dark:border-[#2D302A] bg-[#F8FAF3] dark:bg-[#1E211B] flex-shrink-0">
           <div>
-            <h2 className="font-semibold text-[17px] text-[#191C18]">Add Real Student</h2>
+            <h2 className="font-semibold text-[17px] text-[#191C18] dark:text-[#F4F2ED]">Add Real Student</h2>
             <p className="text-[12px] text-[#757870]">Enroll student into the live database</p>
           </div>
           <button
@@ -248,7 +262,7 @@ export function AddStudentModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-3.5 text-[13.5px] overflow-y-auto flex-1">
+        <form onSubmit={handleSubmit} className="p-6 flex flex-col gap-3.5 text-[13.5px] overflow-y-auto flex-1 bg-white dark:bg-[#1A1C18]">
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-[12.5px] flex items-center gap-2">
               <AlertTriangle size={14} />
@@ -266,7 +280,7 @@ export function AddStudentModal({
               value={fullName}
               onChange={e => setFullName(e.target.value)}
               placeholder="e.g. Rahul Sharma"
-              className="w-full px-3.5 py-2 border border-[#E1E3DC] rounded-lg text-[13.5px] outline-none focus:border-[#55624D]"
+              className="w-full px-3.5 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13.5px] outline-none focus:border-[#55624D] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
             />
           </div>
 
@@ -281,7 +295,7 @@ export function AddStudentModal({
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 placeholder="student@sanjivani.edu"
-                className="w-full px-3.5 py-2 border border-[#E1E3DC] rounded-lg text-[13.5px] outline-none focus:border-[#55624D]"
+                className="w-full px-3.5 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13.5px] outline-none focus:border-[#55624D] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
               />
             </div>
             <div>
@@ -293,7 +307,7 @@ export function AddStudentModal({
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full px-3.5 py-2 border border-[#E1E3DC] rounded-lg text-[13.5px] outline-none focus:border-[#55624D]"
+                className="w-full px-3.5 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13.5px] outline-none focus:border-[#55624D] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
               />
             </div>
           </div>
@@ -306,7 +320,7 @@ export function AddStudentModal({
               <select
                 value={program}
                 onChange={e => setProgram(e.target.value)}
-                className="w-full px-3 py-2 border border-[#E1E3DC] rounded-lg text-[13px] bg-white outline-none focus:border-[#55624D]"
+                className="w-full px-3 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13px] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED] outline-none focus:border-[#55624D]"
               >
                 <option value="Computer Science">Computer Science</option>
                 <option value="Information Technology">Information Technology</option>
@@ -325,7 +339,7 @@ export function AddStudentModal({
                 value={batch}
                 onChange={e => setBatch(e.target.value)}
                 placeholder="2024-2026"
-                className="w-full px-3.5 py-2 border border-[#E1E3DC] rounded-lg text-[13.5px] outline-none focus:border-[#55624D]"
+                className="w-full px-3.5 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13.5px] outline-none focus:border-[#55624D] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
               />
             </div>
           </div>
@@ -339,11 +353,11 @@ export function AddStudentModal({
               value={college}
               onChange={e => setCollege(e.target.value)}
               placeholder="Sanjivani University"
-              className="w-full px-3.5 py-2 border border-[#E1E3DC] rounded-lg text-[13.5px] outline-none focus:border-[#55624D]"
+              className="w-full px-3.5 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13.5px] outline-none focus:border-[#55624D] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E1E3DC]">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E1E3DC] dark:border-[#2D302A]">
             <Button variant="secondary" size="sm" type="button" onClick={onClose} disabled={submitting}>
               Cancel
             </Button>
@@ -353,7 +367,8 @@ export function AddStudentModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -1034,11 +1049,17 @@ export function ViewQuestionModal({
 
   const optionLabels = ["A", "B", "C", "D"];
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center animate-fade-in">
-      <div className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-[#E1E3DC] overflow-hidden flex flex-col max-h-[88vh] my-auto">
+  return createPortal(
+    <div 
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-black/70 backdrop-blur-md p-4 flex items-center justify-center animate-fade-in"
+      onClick={onClose}
+    >
+      <div 
+        className="modal-surface relative w-full max-w-xl rounded-2xl shadow-2xl border border-[#E1E3DC] dark:border-[#2D302A] overflow-hidden flex flex-col max-h-[88vh] my-auto bg-white dark:bg-[#1A1C18]"
+        onClick={e => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] bg-[#F8FAF3] flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] dark:border-[#2D302A] bg-[#F8FAF3] dark:bg-[#1E211B] flex-shrink-0">
           <div className="flex items-center gap-3">
             <span className="font-mono text-[13px] font-bold text-[#55624D] bg-[#EEF3E8] px-2.5 py-1 rounded-md">
               {question.id}
@@ -1063,7 +1084,7 @@ export function ViewQuestionModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-6 overflow-y-auto flex flex-col gap-4 text-[13.5px]">
+        <div className="p-6 overflow-y-auto flex flex-col gap-4 text-[13.5px] bg-white dark:bg-[#1A1C18]">
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#92968E]">Question Prompt</p>
@@ -1075,7 +1096,7 @@ export function ViewQuestionModal({
                 {copied ? "Copied Prompt" : "Copy Prompt"}
               </button>
             </div>
-            <div className="p-4 bg-[#F8FAF3] border border-[#E1E3DC] rounded-xl text-[#191C18] font-medium leading-relaxed">
+            <div className="p-4 bg-[#F8FAF3] dark:bg-[#20231D] border border-[#E1E3DC] dark:border-[#2D302A] rounded-xl text-[#191C18] dark:text-[#F4F2ED] font-medium leading-relaxed">
               {question.text}
             </div>
           </div>
@@ -1092,14 +1113,14 @@ export function ViewQuestionModal({
                       key={idx}
                       className={`flex items-center justify-between p-3 rounded-xl border transition-all ${
                         isCorrect
-                          ? "bg-[#EEF3E8] border-[#55624D] text-[#191C18] font-medium shadow-xs"
-                          : "bg-white border-[#E1E3DC] text-[#41483D]"
+                          ? "bg-[#EEF3E8] dark:bg-[#20271E] border-[#55624D] text-[#191C18] dark:text-[#F4F2ED] font-medium shadow-xs"
+                          : "bg-white dark:bg-[#252822] border-[#E1E3DC] dark:border-[#2D302A] text-[#41483D] dark:text-[#E2DFD8]"
                       }`}
                     >
                       <div className="flex items-center gap-3">
                         <span
                           className={`w-6 h-6 rounded-full flex items-center justify-center text-[11.5px] font-bold ${
-                            isCorrect ? "bg-[#55624D] text-white" : "bg-[#F2F4ED] text-[#757870]"
+                            isCorrect ? "bg-[#55624D] text-white" : "bg-[#F2F4ED] dark:bg-[#1E211B] text-[#757870]"
                           }`}
                         >
                           {optionLabels[idx] || idx + 1}
@@ -1107,7 +1128,7 @@ export function ViewQuestionModal({
                         <span>{opt}</span>
                       </div>
                       {isCorrect && (
-                        <div className="flex items-center gap-1 text-[11.5px] font-semibold text-[#55624D] bg-white px-2 py-0.5 rounded-full border border-[#D9E7CD]">
+                        <div className="flex items-center gap-1 text-[11.5px] font-semibold text-[#55624D] bg-white dark:bg-[#1A1C18] px-2 py-0.5 rounded-full border border-[#D9E7CD] dark:border-[#2D3929]">
                           <CheckCircle2 size={12} /> Correct
                         </div>
                       )}
@@ -1122,7 +1143,7 @@ export function ViewQuestionModal({
           {question.explanation && (
             <div>
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#92968E] mb-1.5">Verified Explanation</p>
-              <div className="p-3.5 bg-[#F2F4ED] rounded-xl border border-[#E1E3DC] text-[#41483D] leading-relaxed text-[13px] flex items-start gap-2.5">
+              <div className="p-3.5 bg-[#F2F4ED] dark:bg-[#20231D] rounded-xl border border-[#E1E3DC] dark:border-[#2D302A] text-[#41483D] dark:text-[#E2DFD8] leading-relaxed text-[13px] flex items-start gap-2.5">
                 <HelpCircle size={16} className="text-[#55624D] flex-shrink-0 mt-0.5" />
                 <div>{question.explanation}</div>
               </div>
@@ -1131,12 +1152,13 @@ export function ViewQuestionModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[#E1E3DC] bg-[#F8FAF3]">
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[#E1E3DC] dark:border-[#2D302A] bg-[#F8FAF3] dark:bg-[#1E211B]">
           <span className="text-[11.5px] text-[#757870]">DOAP Verified Question Standard</span>
           <Button variant="secondary" size="sm" onClick={onClose}>Close Window</Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -1189,13 +1211,19 @@ export function AddQuestionModal({
     onClose();
   };
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm p-4 flex items-center justify-center animate-fade-in">
-      <div className="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-[#E1E3DC] overflow-hidden flex flex-col max-h-[88vh] my-auto">
+  return createPortal(
+    <div 
+      className="fixed inset-0 z-[9999] overflow-y-auto bg-black/70 backdrop-blur-md p-4 flex items-center justify-center animate-fade-in"
+      onClick={onClose}
+    >
+      <div 
+        className="modal-surface relative w-full max-w-xl rounded-2xl shadow-2xl border border-[#E1E3DC] dark:border-[#2D302A] overflow-hidden flex flex-col max-h-[88vh] my-auto bg-white dark:bg-[#1A1C18]"
+        onClick={e => e.stopPropagation()}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] bg-[#F8FAF3] flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] dark:border-[#2D302A] bg-[#F8FAF3] dark:bg-[#1E211B] flex-shrink-0">
           <div>
-            <h2 className="font-semibold text-[17px] text-[#191C18]">Add New Question</h2>
+            <h2 className="font-semibold text-[17px] text-[#191C18] dark:text-[#F4F2ED]">Add New Question</h2>
             <p className="text-[12px] text-[#757870]">Save to Question Bank for automated mock tests & assessments</p>
           </div>
           <button
@@ -1207,7 +1235,7 @@ export function AddQuestionModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex flex-col gap-4 text-[13.5px]">
+        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto flex flex-col gap-4 text-[13.5px] bg-white dark:bg-[#1A1C18]">
           {error && (
             <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-[12.5px] flex items-center gap-2">
               <AlertTriangle size={14} />
@@ -1222,7 +1250,7 @@ export function AddQuestionModal({
               <select
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
-                className="w-full px-3 py-2 border border-[#E1E3DC] rounded-lg text-[13px] bg-white outline-none focus:border-[#55624D]"
+                className="w-full px-3 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13px] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED] outline-none focus:border-[#55624D]"
               >
                 <option value="DSA">DSA</option>
                 <option value="OOPS">OOPS</option>
@@ -1239,7 +1267,7 @@ export function AddQuestionModal({
               <select
                 value={difficulty}
                 onChange={e => setDifficulty(e.target.value as any)}
-                className="w-full px-3 py-2 border border-[#E1E3DC] rounded-lg text-[13px] bg-white outline-none focus:border-[#55624D]"
+                className="w-full px-3 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13px] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED] outline-none focus:border-[#55624D]"
               >
                 <option value="Easy">Easy</option>
                 <option value="Medium">Medium</option>
@@ -1252,7 +1280,7 @@ export function AddQuestionModal({
               <select
                 value={type}
                 onChange={e => setType(e.target.value as any)}
-                className="w-full px-3 py-2 border border-[#E1E3DC] rounded-lg text-[13px] bg-white outline-none focus:border-[#55624D]"
+                className="w-full px-3 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13px] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED] outline-none focus:border-[#55624D]"
               >
                 <option value="MCQ">MCQ</option>
                 <option value="Coding">Coding</option>
@@ -1271,13 +1299,13 @@ export function AddQuestionModal({
               onChange={e => setText(e.target.value)}
               placeholder="e.g. What is the time complexity of quicksort in the worst case?"
               rows={3}
-              className="w-full px-3.5 py-2.5 border border-[#E1E3DC] rounded-xl text-[13.5px] outline-none focus:border-[#55624D] placeholder-[#92968E]"
+              className="w-full px-3.5 py-2.5 border border-[#E1E3DC] dark:border-[#2D302A] rounded-xl text-[13.5px] outline-none focus:border-[#55624D] placeholder-[#92968E] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
             />
           </div>
 
           {/* MCQ Options */}
           {type === "MCQ" && (
-            <div className="flex flex-col gap-2.5 border-t border-[#E1E3DC] pt-3">
+            <div className="flex flex-col gap-2.5 border-t border-[#E1E3DC] dark:border-[#2D302A] pt-3">
               <div className="flex items-center justify-between">
                 <label className="text-[10.5px] font-semibold uppercase tracking-wide text-[#92968E]">
                   Answer Options (Select the correct answer button) <span className="text-red-500">*</span>
@@ -1293,7 +1321,7 @@ export function AddQuestionModal({
                     className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold transition-all cursor-pointer ${
                       correct === idx
                         ? "bg-[#55624D] text-white ring-2 ring-[#55624D]/30"
-                        : "bg-[#F2F4ED] text-[#757870] hover:bg-[#E1E3DC]"
+                        : "bg-[#F2F4ED] dark:bg-[#252822] text-[#757870] hover:bg-[#E1E3DC]"
                     }`}
                   >
                     {String.fromCharCode(65 + idx)}
@@ -1309,12 +1337,12 @@ export function AddQuestionModal({
                     placeholder={`Option ${String.fromCharCode(65 + idx)}`}
                     className={`flex-1 px-3 py-2 border rounded-lg text-[13px] outline-none ${
                       correct === idx
-                        ? "border-[#55624D] bg-[#EEF3E8]/30 focus:border-[#55624D]"
-                        : "border-[#E1E3DC] focus:border-[#55624D]"
+                        ? "border-[#55624D] bg-[#EEF3E8]/30 dark:bg-[#20271E] focus:border-[#55624D]"
+                        : "border-[#E1E3DC] dark:border-[#2D302A] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED] focus:border-[#55624D]"
                     }`}
                   />
                   {correct === idx && (
-                    <span className="text-[11px] font-medium text-[#55624D] px-2 py-0.5 bg-[#EEF3E8] rounded-md whitespace-nowrap">
+                    <span className="text-[11px] font-medium text-[#55624D] px-2 py-0.5 bg-[#EEF3E8] dark:bg-[#20271E] rounded-md whitespace-nowrap">
                       Correct Key
                     </span>
                   )}
@@ -1333,12 +1361,12 @@ export function AddQuestionModal({
               onChange={e => setExplanation(e.target.value)}
               placeholder="Explain why this is the correct answer and cite reasoning..."
               rows={2}
-              className="w-full px-3.5 py-2 border border-[#E1E3DC] rounded-xl text-[13px] outline-none focus:border-[#55624D] placeholder-[#92968E]"
+              className="w-full px-3.5 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-xl text-[13px] outline-none focus:border-[#55624D] placeholder-[#92968E] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED]"
             />
           </div>
 
           {/* Submit Actions */}
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E1E3DC]">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#E1E3DC] dark:border-[#2D302A]">
             <Button variant="secondary" size="sm" type="button" onClick={onClose}>
               Cancel
             </Button>
@@ -1348,7 +1376,8 @@ export function AddQuestionModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
