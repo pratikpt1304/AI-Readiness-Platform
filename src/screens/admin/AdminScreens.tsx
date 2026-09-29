@@ -1185,7 +1185,10 @@ export function AddQuestionModal({
   onClose: () => void;
   onAdd: (newQ: QuestionItem) => void;
 }) {
-  const [subject, setSubject] = useState("DSA");
+  const [subject, setSubject] = useState("Data Structures & Algorithms");
+  const [isCustomSubject, setIsCustomSubject] = useState(false);
+  const [customSubject, setCustomSubject] = useState("");
+  const [topic, setTopic] = useState("");
   const [difficulty, setDifficulty] = useState<"Easy" | "Medium" | "Hard">("Medium");
   const [type, setType] = useState<"MCQ" | "Coding" | "Descriptive">("MCQ");
   const [text, setText] = useState("");
@@ -1196,6 +1199,11 @@ export function AddQuestionModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const finalSubject = (isCustomSubject ? customSubject.trim() : subject.trim());
+    if (!finalSubject) {
+      setError("Please select or enter a subject name.");
+      return;
+    }
     if (!text.trim()) {
       setError("Please provide the question prompt text.");
       return;
@@ -1209,17 +1217,20 @@ export function AddQuestionModal({
       }
     }
 
+    const finalTopic = topic.trim() || finalSubject;
+
     const newQuestion: QuestionItem = {
       id: `Q-${Math.floor(100 + Math.random() * 900)}`,
       text: text.trim(),
-      subject,
+      subject: finalSubject,
+      topic: finalTopic,
       difficulty,
       type,
       usage: 0,
       options: type === "MCQ" ? options.map(o => o.trim()) : undefined,
       correct: type === "MCQ" ? correct : undefined,
       explanation: explanation.trim() || undefined,
-      tags: [subject, type]
+      tags: [finalSubject, finalTopic, type]
     };
 
     onAdd(newQuestion);
@@ -1239,7 +1250,7 @@ export function AddQuestionModal({
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#E1E3DC] dark:border-[#2D302A] bg-[#F8FAF3] dark:bg-[#1E211B] flex-shrink-0">
           <div>
             <h2 className="font-semibold text-[17px] text-[#191C18] dark:text-[#F4F2ED]">Add New Question</h2>
-            <p className="text-[12px] text-[#757870]">Save to Question Bank for automated mock tests & assessments</p>
+            <p className="text-[12px] text-[#757870]">Save to Question Bank for automated practice labs & mock tests</p>
           </div>
           <button
             onClick={onClose}
@@ -1259,21 +1270,30 @@ export function AddQuestionModal({
           )}
 
           {/* Meta selectors: Subject, Difficulty, Type */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="text-[10.5px] font-semibold uppercase tracking-wide text-[#92968E] mb-1.5 block">Subject</label>
               <select
-                value={subject}
-                onChange={e => setSubject(e.target.value)}
+                value={isCustomSubject ? "__custom__" : subject}
+                onChange={e => {
+                  if (e.target.value === "__custom__") {
+                    setIsCustomSubject(true);
+                  } else {
+                    setIsCustomSubject(false);
+                    setSubject(e.target.value);
+                  }
+                }}
                 className="w-full px-3 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13px] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED] outline-none focus:border-[#55624D]"
               >
-                <option value="DSA">DSA</option>
-                <option value="OOPS">OOPS</option>
-                <option value="DBMS">DBMS</option>
-                <option value="OS">OS</option>
-                <option value="Networks">Networks</option>
-                <option value="Aptitude">Aptitude</option>
-                <option value="Web Dev">Web Dev</option>
+                <option value="Data Structures & Algorithms">Data Structures & Algorithms</option>
+                <option value="Database Management Systems">Database Management Systems</option>
+                <option value="Java Programming">Java Programming</option>
+                <option value="Python Programming">Python Programming</option>
+                <option value="Operating Systems">Operating Systems</option>
+                <option value="Computer Networks">Computer Networks</option>
+                <option value="Object-Oriented Programming">Object-Oriented Programming</option>
+                <option value="Aptitude & Reasoning">Aptitude & Reasoning</option>
+                <option value="__custom__">+ Custom Subject...</option>
               </select>
             </div>
 
@@ -1302,6 +1322,36 @@ export function AddQuestionModal({
                 <option value="Descriptive">Descriptive</option>
               </select>
             </div>
+          </div>
+
+          {/* Custom Subject Input if selected */}
+          {isCustomSubject && (
+            <div>
+              <label className="text-[10.5px] font-semibold uppercase tracking-wide text-[#92968E] mb-1.5 block">
+                Custom Subject Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={customSubject}
+                onChange={e => setCustomSubject(e.target.value)}
+                placeholder="e.g. Cloud Computing or System Design"
+                className="w-full px-3 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13px] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED] outline-none focus:border-[#55624D]"
+              />
+            </div>
+          )}
+
+          {/* Topic Input */}
+          <div>
+            <label className="text-[10.5px] font-semibold uppercase tracking-wide text-[#92968E] mb-1.5 block">
+              Topic / Chapter <span className="text-[#92968E] font-normal">(Optional)</span>
+            </label>
+            <input
+              type="text"
+              value={topic}
+              onChange={e => setTopic(e.target.value)}
+              placeholder="e.g. Binary Trees, Joins, Threads, TCP Handshake"
+              className="w-full px-3 py-2 border border-[#E1E3DC] dark:border-[#2D302A] rounded-lg text-[13px] bg-white dark:bg-[#252822] text-[#191C18] dark:text-[#F4F2ED] outline-none focus:border-[#55624D]"
+            />
           </div>
 
           {/* Question Text */}
@@ -1436,7 +1486,7 @@ export function AdminQuestions() {
       await saveQuestionToFirestore({
         id: newQ.id,
         subject: newQ.subject,
-        topic: newQ.subject,
+        topic: (newQ as any).topic || newQ.subject,
         difficulty: newQ.difficulty,
         question: newQ.text,
         options: newQ.options || [],
@@ -1463,13 +1513,14 @@ export function AdminQuestions() {
   const handleClearAll = () => {
     if (window.confirm("Are you sure you want to clear all questions from Question Bank?")) {
       setQuestions([]);
+      localStorage.removeItem("doap_question_bank_v3");
       localStorage.removeItem("doap_question_bank_v2");
       localStorage.removeItem("doap_question_bank");
       showToast("Question Bank cleared.");
     }
   };
 
-  const subjects = ["All", "DSA", "OOPS", "DBMS", "OS", "Networks", "Aptitude"];
+  const subjects = ["All", ...Array.from(new Set(questions.map(q => q.subject).filter(Boolean)))];
 
   const filtered = questions.filter(q => {
     const matchesSubject = filter === "All" || q.subject === filter;

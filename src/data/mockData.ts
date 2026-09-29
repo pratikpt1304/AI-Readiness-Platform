@@ -121,43 +121,14 @@ export const leaderboard: Array<{
   completed: number; isYou?: boolean;
 }> = [];
 
-export const PRACTICE_QUESTIONS = [
-  {
-    id:1, text:"What is the time complexity of accessing an element in a hash table on average?",
-    options:["O(1)","O(log n)","O(n)","O(n²)"], correct:0,
-    explanation:"Hash tables provide O(1) average-case access because the key is hashed directly to an index.",
-    wrongExplain:["O(log n) is characteristic of binary search trees.","O(n) would require scanning all elements.","O(n²) is typical of nested loops — not relevant to hash tables."],
-    difficulty:"Easy", topic:"Hashing", subject:"DSA",
-  },
-  {
-    id:2, text:"Which SQL clause is used to filter groups after a GROUP BY statement?",
-    options:["WHERE","HAVING","FILTER","GROUP FILTER"], correct:1,
-    explanation:"HAVING is applied after GROUP BY and filters aggregated results. WHERE filters individual rows before grouping.",
-    wrongExplain:["WHERE filters rows before aggregation, not after.","FILTER is not a standard SQL clause.","GROUP FILTER is not valid SQL."],
-    difficulty:"Easy", topic:"SQL", subject:"DBMS",
-  },
-  {
-    id:3, text:"Which of the following correctly implements the Singleton pattern in Java?",
-    options:["Using a public constructor","Private constructor + static getInstance()","Extending Object class","Using an abstract class"],
-    correct:1,
-    explanation:"Singleton requires a private constructor (preventing direct instantiation) and a static getInstance() that returns the single shared instance.",
-    wrongExplain:["A public constructor allows multiple instances.","Extending Object doesn't enforce single instantiation.","Abstract classes cannot be instantiated at all."],
-    difficulty:"Medium", topic:"Design Patterns", subject:"Java",
-  },
-  {
-    id:4, text:"In a binary search tree (BST), in-order traversal yields elements in which order?",
-    options:["Reverse sorted","Sorted ascending","Level order","Random"],
-    correct:1,
-    explanation:"In-order traversal of a BST visits nodes in Left → Root → Right order, which naturally produces a sorted ascending sequence.",
-    wrongExplain:["Reverse sorted would be produced by Right → Root → Left traversal.","Level order uses a queue, not in-order traversal.","BST traversal is deterministic, not random."],
-    difficulty:"Easy", topic:"Trees", subject:"DSA",
-  },
-  {
-    id:5, text:"What does the 'volatile' keyword guarantee in Java?",
-    options:["Mutual exclusion","Visibility of changes across threads","Atomicity of compound operations","Prevention of deadlocks"],
-    correct:1,
-    explanation:"'volatile' ensures that a variable's value is always read from and written to main memory, making changes visible to all threads immediately.",
-    wrongExplain:["Mutual exclusion requires synchronized or locks.","Atomicity of compound operations requires atomic classes or synchronization.","Deadlock prevention requires careful lock ordering."],
-    difficulty:"Hard", topic:"Threads", subject:"Java",
-  },
-];
+export const PRACTICE_QUESTIONS: Array<{
+  id: number | string;
+  text: string;
+  options: string[];
+  correct: number;
+  explanation: string;
+  wrongExplain?: string[];
+  difficulty: string;
+  topic: string;
+  subject: string;
+}> = [];

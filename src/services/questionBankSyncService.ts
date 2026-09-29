@@ -51,16 +51,12 @@ export function subscribeQuestionBank(callback: (questions: QuestionItem[]) => v
   try {
     const collRef = collection(db, "questions");
     const unsubscribe = onSnapshot(collRef, (snapshot) => {
-      if (snapshot.empty) {
-        callback(getCachedQuestions());
-      } else {
-        const list: QuestionItem[] = [];
-        snapshot.forEach(d => {
-          list.push({ id: d.id, ...d.data() } as QuestionItem);
-        });
-        cacheQuestions(list);
-        callback(list);
-      }
+      const list: QuestionItem[] = [];
+      snapshot.forEach(d => {
+        list.push({ id: d.id, ...d.data() } as QuestionItem);
+      });
+      cacheQuestions(list);
+      callback(list);
     }, (error) => {
       console.warn("Question bank subscription error, using cache:", error);
       callback(getCachedQuestions());
