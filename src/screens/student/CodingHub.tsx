@@ -35,392 +35,7 @@ interface Problem {
   }[];
 }
 
-const PROBLEMS: Problem[] = [
-  {
-    id: "two-sum",
-    number: 1,
-    title: "Two Sum",
-    difficulty: "Easy",
-    topic: "Arrays & Hashing",
-    acceptance: "49.8%",
-    completed: true,
-    description: "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.\n\nYou may assume that each input would have exactly one solution, and you may not use the same element twice. You can return the answer in any order.",
-    examples: [
-      { input: "nums = [2,7,11,15], target = 9", output: "[0,1]", explanation: "Because nums[0] + nums[1] == 9, we return [0, 1]." },
-      { input: "nums = [3,2,4], target = 6", output: "[1,2]" },
-      { input: "nums = [3,3], target = 6", output: "[0,1]" }
-    ],
-    constraints: [
-      "2 <= nums.length <= 10⁴",
-      "-10⁹ <= nums[i] <= 10⁹",
-      "-10⁹ <= target <= 10⁹",
-      "Only one valid answer exists."
-    ],
-    starterCode: {
-      javascript: `function twoSum(nums, target) {
-  // Map value to index
-  const map = new Map();
-  for (let i = 0; i < nums.length; i++) {
-    const complement = target - nums[i];
-    if (map.has(complement)) {
-      return [map.get(complement), i];
-    }
-    map.set(nums[i], i);
-  }
-  return [];
-}`,
-      python: `def twoSum(nums: list[int], target: int) -> list[int]:
-    seen = {}
-    for i, num in enumerate(nums):
-        diff = target - num
-        if diff in seen:
-            return [seen[diff], i]
-        seen[num] = i
-    return []`,
-      java: `class Solution {
-    public int[] twoSum(int[] nums, int target) {
-        Map<Integer, Integer> map = new HashMap<>();
-        for (int i = 0; i < nums.length; i++) {
-            int complement = target - nums[i];
-            if (map.containsKey(complement)) {
-                return new int[] { map.get(complement), i };
-            }
-            map.put(nums[i], i);
-        }
-        return new int[]{};
-    }
-}`,
-      cpp: `class Solution {
-public:
-    vector<int> twoSum(vector<int>& nums, int target) {
-        unordered_map<int, int> map;
-        for (int i = 0; i < nums.size(); i++) {
-            int complement = target - nums[i];
-            if (map.find(complement) != map.end()) {
-                return {map[complement], i};
-            }
-            map[nums[i]] = i;
-        }
-        return {};
-    }
-};`
-    },
-    testCases: [
-      { input: "[2,7,11,15], 9", expected: "[0,1]" },
-      { input: "[3,2,4], 6", expected: "[1,2]" },
-      { input: "[3,3], 6", expected: "[0,1]" }
-    ]
-  },
-  {
-    id: "valid-parentheses",
-    number: 20,
-    title: "Valid Parentheses",
-    difficulty: "Easy",
-    topic: "Stack",
-    acceptance: "40.3%",
-    completed: false,
-    description: "Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input string is valid.\n\nAn input string is valid if open brackets are closed by the same type of brackets in the correct order, and every close bracket has a corresponding open bracket.",
-    examples: [
-      { input: 's = "()"', output: "true" },
-      { input: 's = "()[]{}"', output: "true" },
-      { input: 's = "(]"', output: "false" }
-    ],
-    constraints: [
-      "1 <= s.length <= 10⁴",
-      "s consists of parentheses only '()[]{}'."
-    ],
-    starterCode: {
-      javascript: `function isValid(s) {
-  const stack = [];
-  const map = { ')': '(', '}': '{', ']': '[' };
-  for (const char of s) {
-    if (map[char]) {
-      if (stack.pop() !== map[char]) return false;
-    } else {
-      stack.push(char);
-    }
-  }
-  return stack.length === 0;
-}`,
-      python: `def isValid(s: str) -> bool:
-    stack = []
-    mapping = {")": "(", "}": "{", "]": "["}
-    for char in s:
-        if char in mapping:
-            top = stack.pop() if stack else '#'
-            if mapping[char] != top:
-                return False
-        else:
-            stack.append(char)
-    return not stack`,
-      java: `class Solution {
-    public boolean isValid(String s) {
-        Stack<Character> stack = new Stack<>();
-        for (char c : s.toCharArray()) {
-            if (c == '(') stack.push(')');
-            else if (c == '{') stack.push('}');
-            else if (c == '[') stack.push(']');
-            else if (stack.isEmpty() || stack.pop() != c) return false;
-        }
-        return stack.isEmpty();
-    }
-}`,
-      cpp: `class Solution {
-public:
-    bool isValid(string s) {
-        stack<char> st;
-        for (char c : s) {
-            if (c == '(' || c == '{' || c == '[') st.push(c);
-            else {
-                if (st.empty()) return false;
-                if (c == ')' && st.top() != '(') return false;
-                if (c == '}' && st.top() != '{') return false;
-                if (c == ']' && st.top() != '[') return false;
-                st.pop();
-            }
-        }
-        return st.empty();
-    }
-};`
-    },
-    testCases: [
-      { input: '"()"', expected: "true" },
-      { input: '"()[]{}"', expected: "true" },
-      { input: '"(]"', expected: "false" }
-    ]
-  },
-  {
-    id: "longest-substring",
-    number: 3,
-    title: "Longest Substring Without Repeating Characters",
-    difficulty: "Medium",
-    topic: "Sliding Window",
-    acceptance: "33.8%",
-    completed: false,
-    description: "Given a string s, find the length of the longest substring without duplicate characters.",
-    examples: [
-      { input: 's = "abcabcbb"', output: "3", explanation: 'The answer is "abc", with length of 3.' },
-      { input: 's = "bbbbb"', output: "1", explanation: 'The answer is "b", with length of 1.' },
-      { input: 's = "pwwkew"', output: "3", explanation: 'The answer is "wke", with length of 3.' }
-    ],
-    constraints: [
-      "0 <= s.length <= 5 * 10⁴",
-      "s consists of English letters, digits, symbols and spaces."
-    ],
-    starterCode: {
-      javascript: `function lengthOfLongestSubstring(s) {
-  let maxLength = 0;
-  let left = 0;
-  const set = new Set();
-  
-  for (let right = 0; right < s.length; right++) {
-    while (set.has(s[right])) {
-      set.delete(s[left]);
-      left++;
-    }
-    set.add(s[right]);
-    maxLength = Math.max(maxLength, right - left + 1);
-  }
-  return maxLength;
-}`,
-      python: `def lengthOfLongestSubstring(s: str) -> int:
-    char_map = {}
-    max_len = 0
-    start = 0
-    for i, char in enumerate(s):
-        if char in char_map and char_map[char] >= start:
-            start = char_map[char] + 1
-        char_map[char] = i
-        max_len = max(max_len, i - start + 1)
-    return max_len`,
-      java: `class Solution {
-    public int lengthOfLongestSubstring(String s) {
-        int[] chars = new int[128];
-        int left = 0, right = 0, res = 0;
-        while (right < s.length()) {
-            char r = s.charAt(right);
-            chars[r]++;
-            while (chars[r] > 1) {
-                char l = s.charAt(left);
-                chars[l]--;
-                left++;
-            }
-            res = Math.max(res, right - left + 1);
-            right++;
-        }
-        return res;
-    }
-}`,
-      cpp: `class Solution {
-public:
-    int lengthOfLongestSubstring(string s) {
-        vector<int> dict(256, -1);
-        int maxLen = 0, start = -1;
-        for (int i = 0; i < s.length(); i++) {
-            if (dict[s[i]] > start) start = dict[s[i]];
-            dict[s[i]] = i;
-            maxLen = max(maxLen, i - start);
-        }
-        return maxLen;
-    }
-};`
-    },
-    testCases: [
-      { input: '"abcabcbb"', expected: "3" },
-      { input: '"bbbbb"', expected: "1" },
-      { input: '"pwwkew"', expected: "3" }
-    ]
-  },
-  {
-    id: "container-with-most-water",
-    number: 11,
-    title: "Container With Most Water",
-    difficulty: "Medium",
-    topic: "Two Pointers",
-    acceptance: "54.1%",
-    completed: false,
-    description: "You are given an integer array height of length n. There are n vertical lines drawn such that the two endpoints of the ith line are (i, 0) and (i, height[i]).\n\nFind two lines that together with the x-axis form a container, such that the container contains the most water. Return the maximum amount of water a container can store.",
-    examples: [
-      { input: "height = [1,8,6,2,5,4,8,3,7]", output: "49", explanation: "The max area is formed between indices 1 and 8 (height 7 * width 7 = 49)." },
-      { input: "height = [1,1]", output: "1" }
-    ],
-    constraints: [
-      "n == height.length",
-      "2 <= n <= 10⁵",
-      "0 <= height[i] <= 10⁴"
-    ],
-    starterCode: {
-      javascript: `function maxArea(height) {
-  let left = 0, right = height.length - 1;
-  let max = 0;
-  while (left < right) {
-    const area = Math.min(height[left], height[right]) * (right - left);
-    max = Math.max(max, area);
-    if (height[left] < height[right]) left++;
-    else right--;
-  }
-  return max;
-}`,
-      python: `def maxArea(height: list[int]) -> int:
-    left, right = 0, len(height) - 1
-    max_water = 0
-    while left < right:
-        area = min(height[left], height[right]) * (right - left)
-        max_water = max(max_water, area)
-        if height[left] < height[right]:
-            left += 1
-        else:
-            right -= 1
-    return max_water`,
-      java: `class Solution {
-    public int maxArea(int[] height) {
-        int left = 0, right = height.length - 1;
-        int max = 0;
-        while (left < right) {
-            int area = Math.min(height[left], height[right]) * (right - left);
-            max = Math.max(max, area);
-            if (height[left] < height[right]) left++;
-            else right--;
-        }
-        return max;
-    }
-}`,
-      cpp: `class Solution {
-public:
-    int maxArea(vector<int>& height) {
-        int l = 0, r = height.size() - 1, ans = 0;
-        while (l < r) {
-            ans = max(ans, min(height[l], height[r]) * (r - l));
-            if (height[l] < height[r]) l++;
-            else r--;
-        }
-        return ans;
-    }
-};`
-    },
-    testCases: [
-      { input: "[1,8,6,2,5,4,8,3,7]", expected: "49" },
-      { input: "[1,1]", expected: "1" }
-    ]
-  },
-  {
-    id: "merge-k-sorted-lists",
-    number: 23,
-    title: "Merge k Sorted Lists",
-    difficulty: "Hard",
-    topic: "Heap / Priority Queue",
-    acceptance: "48.2%",
-    completed: false,
-    description: "You are given an array of k linked-lists lists, each linked-list is sorted in ascending order.\n\nMerge all the linked-lists into one sorted linked-list and return it.",
-    examples: [
-      { input: "lists = [[1,4,5],[1,3,4],[2,6]]", output: "[1,1,2,3,4,4,5,6]" },
-      { input: "lists = []", output: "[]" }
-    ],
-    constraints: [
-      "k == lists.length",
-      "0 <= k <= 10⁴",
-      "0 <= lists[i].length <= 500"
-    ],
-    starterCode: {
-      javascript: `/**
- * Definition for singly-linked list.
- * function ListNode(val, next) {
- *     this.val = (val===undefined ? 0 : val)
- *     this.next = (next===undefined ? null : next)
- * }
- */
-function mergeKLists(lists) {
-  // Solution using min-heap or divide and conquer
-  if (!lists || lists.length === 0) return null;
-  return null;
-}`,
-      python: `import heapq
-
-def mergeKLists(lists):
-    # Definition for singly-linked list
-    # Return head of merged sorted list
-    return None`,
-      java: `class Solution {
-    public ListNode mergeKLists(ListNode[] lists) {
-        if (lists == null || lists.length == 0) return null;
-        PriorityQueue<ListNode> queue = new PriorityQueue<>(lists.length, (a, b) -> a.val - b.val);
-        ListNode dummy = new ListNode(0);
-        ListNode tail = dummy;
-        for (ListNode node : lists) {
-            if (node != null) queue.add(node);
-        }
-        while (!queue.isEmpty()) {
-            tail.next = queue.poll();
-            tail = tail.next;
-            if (tail.next != null) queue.add(tail.next);
-        }
-        return dummy.next;
-    }
-}`,
-      cpp: `class Solution {
-public:
-    ListNode* mergeKLists(vector<ListNode*>& lists) {
-        auto cmp = [](ListNode* a, ListNode* b) { return a->val > b->val; };
-        priority_queue<ListNode*, vector<ListNode*>, decltype(cmp)> pq(cmp);
-        for (auto l : lists) if (l) pq.push(l);
-        ListNode dummy(0);
-        ListNode* tail = &dummy;
-        while (!pq.empty()) {
-            ListNode* top = pq.top(); pq.pop();
-            tail->next = top;
-            tail = tail->next;
-            if (top->next) pq.push(top->next);
-        }
-        return dummy.next;
-    }
-};`
-    },
-    testCases: [
-      { input: "[[1,4,5],[1,3,4],[2,6]]", expected: "[1,1,2,3,4,4,5,6]" },
-      { input: "[]", expected: "[]" }
-    ]
-  }
-];
+const PROBLEMS: Problem[] = [];
 
 type Language = "javascript" | "python" | "java" | "cpp";
 
@@ -435,22 +50,16 @@ interface Submission {
 }
 
 export default function CodingHub() {
-  const { recordActivity } = useUser();
+  const { profile, recordActivity } = useUser();
   const sessionRef = useRef<HTMLDivElement>(null);
-  const [selectedProblem, setSelectedProblem] = useState<Problem>(PROBLEMS[0]);
+  const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
   const [open, setOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [events, setEvents] = useState(() => Number(sessionStorage.getItem("doap-coding-fullscreen-events") || 0));
   
   // Editor state
   const [language, setLanguage] = useState<Language>("javascript");
-  const [codes, setCodes] = useState<Record<string, Record<Language, string>>>(() => {
-    const initial: Record<string, Record<Language, string>> = {};
-    PROBLEMS.forEach(p => {
-      initial[p.id] = { ...p.starterCode };
-    });
-    return initial;
-  });
+  const [codes, setCodes] = useState<Record<string, Record<Language, string>>>({});
   
   // Execution state
   const [activeTab, setActiveTab] = useState<"testcase" | "result" | "history">("testcase");
@@ -481,16 +90,14 @@ export default function CodingHub() {
   const [searchQuery, setSearchQuery] = useState("");
   
   // Submissions per problem
-  const [submissions, setSubmissions] = useState<Record<string, Submission[]>>({
-    "two-sum": [
-      { id: "sub-1", timestamp: "Yesterday, 18:42", status: "Accepted", runtime: "58 ms", memory: "42.1 MB", language: "javascript", testCasesPassed: "28/28" },
-      { id: "sub-2", timestamp: "3 days ago", status: "Wrong Answer", runtime: "62 ms", memory: "42.4 MB", language: "javascript", testCasesPassed: "24/28" }
-    ]
-  });
+  const [submissions, setSubmissions] = useState<Record<string, Submission[]>>({});
 
-  const currentCode = codes[selectedProblem.id]?.[language] || selectedProblem.starterCode[language];
+  const currentCode = selectedProblem 
+    ? (codes[selectedProblem.id]?.[language] || selectedProblem.starterCode[language]) 
+    : "";
 
   function handleCodeChange(newCode: string) {
+    if (!selectedProblem) return;
     setCodes(prev => ({
       ...prev,
       [selectedProblem.id]: {
@@ -501,6 +108,7 @@ export default function CodingHub() {
   }
 
   function handleResetCode() {
+    if (!selectedProblem) return;
     handleCodeChange(selectedProblem.starterCode[language]);
   }
 
@@ -809,6 +417,7 @@ export default function CodingHub() {
 
   // Run code with genuine syntax validation and test case evaluation
   function handleRunCode() {
+    if (!selectedProblem) return;
     setIsRunning(true);
     setRunResult(null);
     setSubmitResult(null);
@@ -833,6 +442,7 @@ export default function CodingHub() {
 
   // Submit code with evaluation and persistence
   function handleSubmitCode() {
+    if (!selectedProblem) return;
     setIsSubmitting(true);
     setRunResult(null);
     setActiveTab("result");
@@ -901,7 +511,7 @@ export default function CodingHub() {
   const topics = ["All", ...Array.from(new Set(PROBLEMS.map(p => p.topic)))];
 
   // Overview / Problem List Screen
-  if (!open) {
+  if (!open || !selectedProblem) {
     return (
       <div className="flex flex-col gap-6 page-enter">
         <PageTitle 
@@ -912,10 +522,10 @@ export default function CodingHub() {
         {/* Quick stats KPI bar */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: "Problems Solved", value: "48", sub: "Easy 30 · Med 16 · Hard 2" },
-            { label: "Acceptance Rate", value: "76.4%", sub: "+4% this month" },
-            { label: "Coding Streak", value: "9 Days", sub: "Personal best: 14d" },
-            { label: "Global Ranking", value: "Top 12%", sub: "Among 2,840 students" }
+            { label: "Problems Solved", value: (profile?.questionsSolved || 0).toString(), sub: "Practice problems" },
+            { label: "Acceptance Rate", value: "—", sub: "Live evaluation" },
+            { label: "Coding Streak", value: `${profile?.streak || 0} Days`, sub: "Daily streak" },
+            { label: "Global Ranking", value: "—", sub: "Batch percentile" }
           ].map(s => (
             <Card className="p-4" key={s.label}>
               <p className="text-[11px] text-[#92968E] uppercase tracking-wide">{s.label}</p>
@@ -978,38 +588,54 @@ export default function CodingHub() {
                 </tr>
               </thead>
               <tbody>
-                {filteredProblems.map(p => (
-                  <tr key={p.id} className="hover:bg-[#F2F4ED]/50 transition-colors">
-                    <td className="text-center">
-                      {p.completed ? (
-                        <CheckCircle2 size={16} className="text-[#55624D] inline" />
-                      ) : (
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#E1E3DC] inline-block" />
-                      )}
-                    </td>
-                    <td>
-                      <div className="font-semibold text-[13.5px] text-[#191C18]">
-                        {p.number}. {p.title}
+                {filteredProblems.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="text-center py-16 text-[#757870]">
+                      <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto">
+                        <div className="w-12 h-12 rounded-2xl bg-[#EEF3E8] flex items-center justify-center mb-1">
+                          <Code2 size={26} className="text-[#55624D]" />
+                        </div>
+                        <p className="font-semibold text-[16px] text-[#191C18]">No Coding Challenges Available</p>
+                        <p className="text-[12.5px] text-[#92968E]">
+                          No coding challenges have been scheduled or uploaded yet. Coding challenges will appear here once published.
+                        </p>
                       </div>
                     </td>
-                    <td>
-                      <Badge variant={p.difficulty === "Easy" ? "success" : p.difficulty === "Medium" ? "warning" : "error"}>
-                        {p.difficulty}
-                      </Badge>
-                    </td>
-                    <td><span className="text-[12.5px] text-[#757870]">{p.topic}</span></td>
-                    <td><span className="text-[12.5px] text-[#757870]">{p.acceptance}</span></td>
-                    <td className="text-right">
-                      <Button 
-                        size="sm" 
-                        variant="primary" 
-                        onClick={() => startSession(p)}
-                      >
-                        <Play size={12} className="mr-1 inline" /> Solve
-                      </Button>
-                    </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredProblems.map(p => (
+                    <tr key={p.id} className="hover:bg-[#F2F4ED]/50 transition-colors">
+                      <td className="text-center">
+                        {p.completed ? (
+                          <CheckCircle2 size={16} className="text-[#55624D] inline" />
+                        ) : (
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#E1E3DC] inline-block" />
+                        )}
+                      </td>
+                      <td>
+                        <div className="font-semibold text-[13.5px] text-[#191C18]">
+                          {p.number}. {p.title}
+                        </div>
+                      </td>
+                      <td>
+                        <Badge variant={p.difficulty === "Easy" ? "success" : p.difficulty === "Medium" ? "warning" : "error"}>
+                          {p.difficulty}
+                        </Badge>
+                      </td>
+                      <td><span className="text-[12.5px] text-[#757870]">{p.topic}</span></td>
+                      <td><span className="text-[12.5px] text-[#757870]">{p.acceptance}</span></td>
+                      <td className="text-right">
+                        <Button 
+                          size="sm" 
+                          variant="primary" 
+                          onClick={() => startSession(p)}
+                        >
+                          <Play size={12} className="mr-1 inline" /> Solve
+                        </Button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
