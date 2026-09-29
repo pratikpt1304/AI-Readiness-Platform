@@ -119,16 +119,7 @@ export const achievements = [
 export const leaderboard: Array<{
   rank: number; name: string; xp: number; streak: number;
   completed: number; isYou?: boolean;
-}> = [
-  { rank: 1, name: "Sneha Gupta", xp: 1450, streak: 12, completed: 18 },
-  { rank: 2, name: "Priya Sharma", xp: 1280, streak: 9, completed: 15 },
-  { rank: 3, name: "Ananya Patel", xp: 1120, streak: 8, completed: 14 },
-  { rank: 4, name: "Vikram Reddy", xp: 940, streak: 6, completed: 11 },
-  { rank: 5, name: "Meghna Joshi", xp: 820, streak: 5, completed: 9 },
-  { rank: 6, name: "Samu Gangad", xp: 640, streak: 4, completed: 7 },
-  { rank: 7, name: "Rohan Shinde", xp: 510, streak: 3, completed: 6 },
-  { rank: 8, name: "Aditya Verma", xp: 380, streak: 2, completed: 4 },
-];
+}> = [];
 
 export const PRACTICE_QUESTIONS = [
   {

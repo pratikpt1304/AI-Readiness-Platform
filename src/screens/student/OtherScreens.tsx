@@ -177,29 +177,9 @@ export function Challenges({ onNavigate }: { onNavigate:(p:string)=>void }) {
           }
         });
 
-        // Batch cohort peers to keep university competitive leaderboard active & populated
-        const cohort = [
-          { id: "c1", name: "Sneha Gupta", xp: 1450, streak: 12, completed: 18, isYou: false },
-          { id: "c2", name: "Priya Sharma", xp: 1280, streak: 9, completed: 15, isYou: false },
-          { id: "c3", name: "Ananya Patel", xp: 1120, streak: 8, completed: 14, isYou: false },
-          { id: "c4", name: "Vikram Reddy", xp: 940, streak: 6, completed: 11, isYou: false },
-          { id: "c5", name: "Meghna Joshi", xp: 820, streak: 5, completed: 9, isYou: false },
-          { id: "c6", name: "Rohan Shinde", xp: 510, streak: 3, completed: 6, isYou: false },
-          { id: "c7", name: "Aditya Verma", xp: 380, streak: 2, completed: 4, isYou: false },
-        ];
-
-        // Deduplicate cohort against real database users by lowercase name
-        const existingNames = new Set(realUsers.map(r => (r.name || "").toLowerCase().trim()));
-        const combined = [...realUsers];
-        cohort.forEach(c => {
-          if (!existingNames.has(c.name.toLowerCase().trim())) {
-            combined.push(c);
-          }
-        });
-
-        // Ensure logged in user is represented
-        if (!combined.some(c => c.isYou)) {
-          combined.push({
+        // Ensure logged in user is represented in realUsers
+        if (!realUsers.some(c => c.isYou)) {
+          realUsers.push({
             id: user?.uid || "current-user",
             name: profile?.fullName || profile?.name || "You",
             xp: profile?.xp || 0,
@@ -209,11 +189,11 @@ export function Challenges({ onNavigate }: { onNavigate:(p:string)=>void }) {
           });
         }
 
-        // Sort by XP descending, then streak
-        combined.sort((a, b) => (b.xp - a.xp) || (b.streak - a.streak));
+        // Sort real users by XP descending, then streak
+        realUsers.sort((a, b) => (b.xp - a.xp) || (b.streak - a.streak));
 
-        // Assign dynamic ranks
-        const ranked = combined.map((item, idx) => ({
+        // Assign dynamic ranks to only real users
+        const ranked = realUsers.map((item, idx) => ({
           ...item,
           rank: idx + 1
         }));
