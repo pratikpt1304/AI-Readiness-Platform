@@ -291,7 +291,7 @@ export default function AssessmentFlow() {
                 <div>
                   <p className="font-medium text-[#191C18]">{act.title}</p>
                   <p className="text-[12px] text-[#757870]">
-                    Submitted {new Date(act.completedAt).toLocaleDateString()} · Time: {act.timeSpent || "N/A"}
+                    Submitted {new Date(act.completedAt || Date.now()).toLocaleDateString()} · Time: {act.timeSpent || "N/A"}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

@@ -21,7 +21,7 @@ import {
 } from "../../services/proctoringSyncService";
 import { Search, Plus, Filter, Shield, Download, Eye, Lock, Unlock, AlertTriangle, CheckCircle2, XCircle, BarChart2, FileText, User, X, Trash2, Check, CheckCheck, HelpCircle, Phone, Mail, GraduationCap, Copy, UserPlus, Link2 } from "lucide-react";
 
-export function exportToCSV(filename: string, rows: (string | number)[][]) {
+export function exportToCSV(filename: string, rows: (string | number | undefined | null)[][]) {
   const csvContent = "\uFEFF" + rows.map(e => e.map(cell => {
     const str = String(cell ?? "").replace(/"/g, '""');
     return `"${str}"`;
@@ -747,6 +747,7 @@ const INITIAL_ASSESSMENTS: AssessmentItem[] = [];
 
 export function AdminAssessments({ onNavigate }: { onNavigate: (p: string) => void }) {
   const [creating, setCreating] = useState(false);
+  const [editingItem, setEditingItem] = useState<any>(null);
   const [items, setItems] = useState<any[]>([]);
   const [notice, setNotice] = useState("");
 
@@ -1030,19 +1031,6 @@ export function AdminAssessments({ onNavigate }: { onNavigate: (p: string) => vo
 }
 
 // ── Question Bank ─────────────────────────────────────────────────────────────
-interface QuestionItem {
-  id: string;
-  text: string;
-  subject: string;
-  type: "MCQ" | "Coding" | "Descriptive";
-  difficulty: "Easy" | "Medium" | "Hard";
-  usage: number;
-  options?: string[];
-  correct?: number;
-  explanation?: string;
-  tags?: string[];
-}
-
 const INITIAL_BANK_QUESTIONS: QuestionItem[] = [];
 
 // ── View Question Modal ────────────────────────────────────────────────────────
@@ -1057,7 +1045,7 @@ export function ViewQuestionModal({
   if (!question) return null;
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(question.text);
+    navigator.clipboard.writeText(question.text || question.question || "");
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -1526,7 +1514,7 @@ export function AdminQuestions() {
     const matchesSubject = filter === "All" || q.subject === filter;
     const matchesDiff = difficultyFilter === "All" || q.difficulty === difficultyFilter;
     const matchesSearch = !searchQuery.trim() || 
-      q.text.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (q.text || q.question || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
       q.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       q.subject.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesSubject && matchesDiff && matchesSearch;
@@ -1947,11 +1935,11 @@ export function AdminReports() {
             rows.push([
               s.id,
               s.name,
-              s.email,
-              s.phone,
-              s.college,
-              s.program,
-              s.batch,
+              s.email || "N/A",
+              s.phone || "N/A",
+              s.college || "N/A",
+              s.program || "N/A",
+              s.batch || "N/A",
               score,
               s.assessments,
               score * 12,

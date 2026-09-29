@@ -28,7 +28,7 @@ export default function Dashboard({ onNavigate }: { onNavigate:(p:string)=>void 
     ? activities.slice(0, 5).map((act, idx) => ({
         id: act.id || String(idx),
         name: act.title,
-        date: new Date(act.completedAt).toLocaleDateString(),
+        date: new Date(act.completedAt || Date.now()).toLocaleDateString(),
         score: act.score,
         status: "completed",
         proctored: act.type === "assessment",

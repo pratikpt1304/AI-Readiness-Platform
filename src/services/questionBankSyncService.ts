@@ -10,12 +10,17 @@ import {
 export interface QuestionItem {
   id: string;
   subject: string;
-  topic: string;
+  topic?: string;
   difficulty: "Easy" | "Medium" | "Hard";
-  question: string;
-  options: string[];
-  answer: string;
-  explanation: string;
+  question?: string;
+  text?: string;
+  options?: string[];
+  answer?: string;
+  correct?: number;
+  explanation?: string;
+  type?: "MCQ" | "Coding" | "Descriptive";
+  usage?: number;
+  tags?: string[];
   codeSnippet?: string;
   createdAt?: string;
 }

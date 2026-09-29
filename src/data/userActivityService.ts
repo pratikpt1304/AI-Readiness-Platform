@@ -27,7 +27,7 @@ export interface StudentActivity {
   correctCount?: number;
   timeSpent?: string;
   details?: Record<string, any>;
-  completedAt: string; // ISO string
+  completedAt?: string; // ISO string
 }
 
 function getLocalActivities(userId: string): StudentActivity[] {
