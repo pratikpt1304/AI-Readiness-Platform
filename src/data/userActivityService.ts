@@ -173,20 +173,25 @@ export async function getStudentActivities(userId: string): Promise<StudentActiv
     const q = query(actCollRef, orderBy("completedAt", "desc"));
     const snap = await getDocs(q);
 
-    if (!snap.empty) {
-      const list: StudentActivity[] = [];
-      snap.forEach((d) => {
-        list.push({ id: d.id, ...(d.data() as Omit<StudentActivity, "id">) });
-      });
-      saveLocalActivities(userId, list);
-      return list;
-    }
+    // Cloud Firestore is the authoritative source of truth
+    const list: StudentActivity[] = [];
+    snap.forEach((d) => {
+      list.push({ id: d.id, ...(d.data() as Omit<StudentActivity, "id">) });
+    });
+    // Immediately synchronize local storage cache with Firestore (clears stale cache if Firestore is empty)
+    saveLocalActivities(userId, list);
+    return list;
   } catch (err) {
     console.warn("Error fetching activities from Firestore, checking local cache:", err);
+    // Fallback to local storage cache only if offline or network error
+    return getLocalActivities(userId);
   }
+}
 
-  // Fallback to local storage cache
-  return getLocalActivities(userId);
+export function clearLocalActivities(userId: string) {
+  try {
+    localStorage.removeItem(`doap_activities_${userId}`);
+  } catch {}
 }
 
 /**
