@@ -28,13 +28,14 @@ export function Button({ variant="primary", size="md", loading, children, classN
 }
 
 // ─── Badge ─────────────────────────────────────────────────────────────────
-type BadgeVariant = "default"|"success"|"warning"|"error"|"info"|"neutral";
+type BadgeVariant = "default"|"success"|"warning"|"error"|"info"|"neutral"|"primary";
 interface BadgeProps { variant?: BadgeVariant; children: React.ReactNode; className?: string; }
 export function Badge({ variant="default", children, className="" }: BadgeProps) {
   const v: Record<BadgeVariant,string> = {
     default:"bg-[#F2F4ED] text-[#444841]", success:"bg-[#D9E7CD] text-[#3E4A37]",
     warning:"bg-[#FED7D2] text-[#755754]", error:"bg-red-50 text-red-700",
     info:"bg-blue-50 text-blue-700",        neutral:"bg-[#F2F4ED] text-[#757870]",
+    primary:"bg-[#EEF3E8] text-[#55624D] border-[#D9E7CD]",
   };
   return <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border border-white/45 shadow-[inset_0_1px_0_rgba(255,255,255,.35)] ${v[variant]} ${className}`}>{children}</span>;
 }

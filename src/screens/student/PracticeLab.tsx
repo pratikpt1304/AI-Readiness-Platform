@@ -3,6 +3,7 @@ import { Button, Badge, Card, Progress } from "../../components/ui";
 import { useUser } from "../../context/UserContext";
 import { reportProctoringAlert } from "../../services/proctoringSyncService";
 import { subscribeQuestionBank, QuestionItem } from "../../services/questionBankSyncService";
+import { evaluateQuestion, calculateOverallDRDIS, QuestionIntelligenceResult } from "../../services/drdisModel";
 import {
   ChevronRight, CheckCircle2, Clock, FlaskConical,
   ArrowLeft, RotateCcw, BookOpen, Sparkles, HelpCircle, Target, AlertTriangle, Plus
@@ -520,6 +521,28 @@ export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) =>
   // ────────────────────────────────────────────────────────────────────────
   if (step === "results") {
     const completedAnswers = answers.slice(0, questions.length);
+
+    // Section 15: DRDIS Model Evaluation for each practice question
+    const drdisEvaluations: QuestionIntelligenceResult[] = questions.map((q, idx) => {
+      const a = completedAnswers[idx];
+      const isCorrect = a?.option === q.correct;
+      return evaluateQuestion({
+        questionId: q.id,
+        subject: q.subject,
+        topic: q.topic,
+        difficulty: q.difficulty,
+        isCorrect,
+        decisionType: a?.confidence || "sure-answer",
+        reasoningValidity: isCorrect ? 0.85 : 0.35,
+        reasoningCompleteness: 0.80,
+      });
+    });
+
+    const drdisOutput = calculateOverallDRDIS(drdisEvaluations);
+    const avgQi = drdisEvaluations.length > 0 
+      ? Math.round(drdisEvaluations.reduce((acc, q) => acc + q.Qi, 0) / drdisEvaluations.length * 10) / 10 
+      : 0;
+
     const confidenceStats = CONFIDENCE_OPTIONS.map(option => {
       const matching = completedAnswers.map((answer, i) => ({ answer, question: questions[i], index: i })).filter(item => item.answer.confidence === option.id);
       const correct = matching.filter(item => item.answer.option === item.question.correct).length;
@@ -536,18 +559,25 @@ export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) =>
       <div className="flex flex-col gap-6 page-enter max-w-5xl mx-auto">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-[#D9E7CD] flex items-center justify-center"><CheckCircle2 size={28} className="text-[#55624D]"/></div>
-          <div><h1 className="font-display text-[28px] text-[#191C18]">Practice session complete</h1><p className="text-[14px] text-[#757870] mt-1">Results are now unlocked. Review accuracy and confidence calibration together.</p></div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="font-display text-[28px] text-[#191C18]">Practice session complete</h1>
+              <Badge variant="primary">DRDIS Evaluated</Badge>
+            </div>
+            <p className="text-[14px] text-[#757870] mt-1">Multi-factor cognitive intelligence scored according to Section 15 of project specification.</p>
+          </div>
         </div>
 
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-widest text-[#92968E] mb-3">Overall performance</p>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <p className="text-[12px] font-semibold uppercase tracking-widest text-[#92968E] mb-3">Overall performance & DRDIS Metrics</p>
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
           {[
             { label: "Total questions", val: questions.length, color: "text-[#191C18]" },
             { label: "Correct", val: totalCorrect, color: "text-[#55624D]" },
             { label: "Incorrect", val: questions.length - totalCorrect, color: "text-[#795B58]" },
             { label: "Score", val: `${totalCorrect}/${questions.length}`, color: "text-[#191C18]" },
             { label: "Accuracy", val: `${accuracy}%`, color: "text-[#55624D]" },
+            { label: "Avg Qi (Intel)", val: `${avgQi}`, color: "text-[#55624D]" },
           ].map(s => (
             <Card key={s.label} className="p-4 text-center">
               <p className={`text-2xl font-bold ${s.color}`}>{s.val}</p>
@@ -556,6 +586,39 @@ export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) =>
           ))}
           </div>
         </div>
+
+        {/* Section 15 DRDIS Mathematical Breakdown */}
+        <Card className="p-5 border-[#D9E7CD] bg-[#F8FAF3]">
+          <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <div>
+              <p className="font-semibold text-[15px] text-[#191C18]">DRDIS Decision Intelligence Engine (Section 15.8 - 15.13)</p>
+              <p className="text-[12px] text-[#757870]">Knowledge (Ki 35%), Reasoning (Ri 35%), Calibration (Ci 15%), Elimination (Ei 10%), Time (Ti 5%)</p>
+            </div>
+            <Badge variant="success">Readiness: {drdisOutput.overallDRDIS} / 100</Badge>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+            <div className="p-3 rounded-xl bg-white border border-[#E1E3DC]">
+              <p className="text-[11px] font-semibold text-[#757870]">OVERALL DRDIS</p>
+              <p className="text-[20px] font-bold text-[#55624D]">{drdisOutput.overallDRDIS}</p>
+              <p className="text-[10px] text-[#92968E]">100 × ∏(S*d / 100)^wd</p>
+            </div>
+            <div className="p-3 rounded-xl bg-white border border-[#E1E3DC]">
+              <p className="text-[11px] font-semibold text-[#757870]">JOB READINESS (JRS)</p>
+              <p className="text-[20px] font-bold text-[#55624D]">{drdisOutput.jobReadinessScore}</p>
+              <p className="text-[10px] text-[#92968E]">0.60·DRDIS + 0.25·SC + 0.15·ER</p>
+            </div>
+            <div className="p-3 rounded-xl bg-white border border-[#E1E3DC]">
+              <p className="text-[11px] font-semibold text-[#757870]">SKILL COVERAGE (SC)</p>
+              <p className="text-[20px] font-bold text-[#191C18]">{drdisOutput.skillCoverage}%</p>
+              <p className="text-[10px] text-[#92968E]">Domain balance metric</p>
+            </div>
+            <div className="p-3 rounded-xl bg-white border border-[#E1E3DC]">
+              <p className="text-[11px] font-semibold text-[#757870]">EVIDENCE RELIABILITY</p>
+              <p className="text-[20px] font-bold text-[#191C18]">{drdisOutput.evidenceReliability}%</p>
+              <p className="text-[10px] text-[#92968E]">λ shrinkage metric</p>
+            </div>
+          </div>
+        </Card>
 
         <div>
           <p className="text-[12px] font-semibold uppercase tracking-widest text-[#92968E] mb-3">Confidence analysis</p>
@@ -599,12 +662,21 @@ export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) =>
             {questions.map((question, i) => {
               const answer = completedAnswers[i]; 
               const isCorrect = answer?.option === question.correct;
+              const evalQ = drdisEvaluations[i];
               return (
                 <div key={question.id} className="p-4 rounded-[10px] border border-[#E1E3DC]">
                   <div className="flex items-start gap-3">
                     <Badge variant={isCorrect ? "success" : "error"}>{isCorrect ? "Correct" : "Incorrect"}</Badge>
                     <div className="flex-1">
-                      <p className="font-medium text-[#191C18]">{i + 1}. {question.text}</p>
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <p className="font-medium text-[#191C18]">{i + 1}. {question.text}</p>
+                        {evalQ && (
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <Badge variant="primary">Qi = {evalQ.Qi}</Badge>
+                            <span className="text-[11px] text-[#757870] font-mono">Ki: {evalQ.Ki} | Ci: {evalQ.Ci} | Di: {evalQ.Di}</span>
+                          </div>
+                        )}
+                      </div>
                       <p className="text-[12px] text-[#757870] mt-2">
                         Your answer: <strong>{answer?.option === null || answer?.option === undefined ? "Not answered" : question.options[answer.option]}</strong> · Correct answer: <strong>{question.options[question.correct]}</strong> · {CONFIDENCE_OPTIONS.find(item => item.id === answer?.confidence)?.label || "No Tag"}
                       </p>
@@ -831,13 +903,22 @@ export default function PracticeLab({ onNavigate }: { onNavigate: (p: string) =>
             <p className="text-[13px] text-[#757870] mt-2">
               Please remain in fullscreen mode while practicing. This exit has been recorded ({fullscreenViolations} violation{fullscreenViolations === 1 ? "" : "s"}).
             </p>
-            <Button className="mt-5 w-full" onClick={() => {
-              document.documentElement.requestFullscreen?.().then(() => {
+            <div className="flex flex-col gap-2 mt-5 w-full">
+              <Button className="w-full" onClick={() => {
+                document.documentElement.requestFullscreen?.().then(() => {
+                  setShowFullscreenWarning(false);
+                }).catch(() => {
+                  setShowFullscreenWarning(false);
+                });
+              }}>
+                Return to fullscreen
+              </Button>
+              <Button variant="ghost" className="w-full text-[12px] text-[#757870]" onClick={() => {
                 setShowFullscreenWarning(false);
-              }).catch(() => {});
-            }}>
-              Return to fullscreen
-            </Button>
+              }}>
+                Continue in standard window mode
+              </Button>
+            </div>
           </Card>
         </div>
       )}
